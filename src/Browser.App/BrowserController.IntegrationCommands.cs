@@ -91,6 +91,9 @@ public sealed partial class BrowserController
                 return true;
             case "settings.text": if (id == "home") SetHomePage(c.Input!); return true;
             case "dock.ready": _dock.Ready(); return true;
+            case "dock.mode":
+                if (c.Index is 0 or 1) SetDownloadDockMode(c.Index == 1);
+                return true;
             case "dock.size":
                 if (!_dockShown && (_updateDismissed || Program.Update is null)) return true;
                 _dock.SetSize(c.Width!.Value, c.Height!.Value);

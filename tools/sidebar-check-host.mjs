@@ -6,7 +6,7 @@ import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-export async function sidebarHost(executable,{serve=null,downloads=false,captures=false,privateMode=false,media=false,performance=false,saverTest=false,visible=false}={}) {
+export async function sidebarHost(executable,{serve=null,downloads=false,captures=false,privateMode=false,media=false,performance=false,saverTest=false,visible=false,nativeStartup=false}={}) {
   const profileName=`sidebar-check-${Date.now()}`,base = resolve(`bin/${profileName}`), profile = resolve(base, 'profiles',profileName);
   await mkdir(profile, {recursive: true});
   if(privateMode)await writeFile(resolve(profile,'temporary'),'');
@@ -59,6 +59,8 @@ export async function sidebarHost(executable,{serve=null,downloads=false,capture
     app.stderr.on('data',data=>failure+=data);app.stdout.on('data',data=>failure+=data);
     const sidebar=await connect('#sidebar',null,startupTimeout);
     await wait(()=>sidebar.evaluate('!!document.querySelector(".sidebar-card")').catch(()=>false),'sidebar ready');
+    // Démarrage tel que chez l'utilisateur : sans le « ui.ready » supplémentaire du banc, qui fait tout renvoyer et masquerait un message perdu.
+    if(nativeStartup)return sidebar;
     await sidebar.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.tabs)window.__sidebarState=e.data});chrome.webview.postMessage(JSON.stringify({type:'ui.ready'}))`);
     await wait(()=>sidebar.evaluate('window.__sidebarState?.tabs.length'), 'sidebar state');
     return sidebar;

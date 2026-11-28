@@ -27,6 +27,7 @@ export function NotificationStack({
   expanded,
   defaultExpanded = false,
   onExpandedChange,
+  manualExpansion = false,
   onViewAll,
   maxVisible = 3,
   collapsedLabel = t("Notifications", "Notifications"),
@@ -53,7 +54,7 @@ export function NotificationStack({
   }, [setIsExpanded]);
 
   // Resizing the native download window creates hover events; only explicit activation expands it.
-  useDismiss(isExpanded, collapse, rootRef, {
+  useDismiss(isExpanded && !manualExpansion, collapse, rootRef, {
     behavior: "consume",
   });
 
@@ -134,10 +135,10 @@ export function NotificationStack({
       // The platform can take the gesture away mid-press — a scroll, a system
       // swipe — and no click follows it.
       onPointerCancel={tap.drop}
-      onFocus={(event) => {
+      onFocus={manualExpansion ? undefined : (event) => {
         if(event.target===event.currentTarget)setIsExpanded(true);
       }}
-      onBlur={handleBlur}
+      onBlur={manualExpansion ? undefined : handleBlur}
       onKeyDown={handleKeyDown}
 
       className={cn(

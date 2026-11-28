@@ -33,10 +33,10 @@ public sealed partial class BrowserController
                     (T("Ouvrir en vue scindée","Open in split view"),()=>{Split(Open(text,activate:false).Id);Refresh();}),
                     (T("Copier le lien","Copy link"),()=>Copy(text)),
                     (T("Ajouter à une note…","Add to a note…"),()=>_afterMenu=()=>AskNoteForSelection(tabId,kind=="image"?$"![]({text})":text,x,y))]); break;
-            case "download" when kind == "video" && _settings.VideoDownloads: OpenVideos(tabId); break;
+            case "download" when kind == "video" && _settings.VideoDownloads: OpenVideos(tabId, text); break;
             case "more" when kind == "video":
                 ShowMenu(x, y, [
-                    (T("Télécharger la vidéo…", "Download video…"), () => _afterMenu = () => OpenVideos(tabId)),
+                    (T("Télécharger la vidéo…", "Download video…"), () => _afterMenu = () => OpenVideos(tabId, text)),
                     (T("Copier le lien vidéo", "Copy video link"), () => Copy(text)),
                     (T("Ouvrir dans un nouvel onglet", "Open in a new tab"), () => { if (IsWeb(text)) { Open(text, activate: false); Refresh(); } })
                 ]);

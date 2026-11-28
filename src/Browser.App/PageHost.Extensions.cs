@@ -11,6 +11,11 @@ public sealed partial class PageHost
     {
         var profiles = _views.Values.Select(view => view.CoreWebView2?.Profile).OfType<CoreWebView2Profile>()
             .DistinctBy(profile => profile.ProfileName).ToArray();
+        // Une session dont tous les onglets sont en veille n'a plus de vue à synchroniser.
+        // Son prochain réveil doit préparer les extensions avant de charger la page.
+        var liveProfiles = profiles.Select(profile => profile.ProfileName).ToHashSet(StringComparer.Ordinal);
+        foreach (var name in _profileReady.Keys.Where(name => !liveProfiles.Contains(name)).ToArray())
+            _profileReady.Remove(name);
         var success = true;
         foreach (var profile in profiles) success &= await SharedExtensions.SyncAsync(profile, reloadId);
         ExtensionsChanged?.Invoke();

@@ -82,6 +82,12 @@ public sealed partial class PageHost
         catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException or COMException) { }
     }
 
+    public void UseSelectedVideo(string id, CoreWebView2 core, string url)
+    {
+        if (VideoSources.Kind(url) is { } kind) AddVideo(id, core, url, kind);
+        AddVideo(id, core, core.Source, "page");
+    }
+
     private void AddVideo(string id, CoreWebView2 core, string url, string kind, string? referer = null)
     {
         if (!VideoSources.IsHttp(core.Source) || new Uri(core.Source).Host is "start.sol" or "ui.navigateur" || !VideoSources.IsHttp(url)) return;

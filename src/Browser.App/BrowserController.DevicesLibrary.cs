@@ -277,5 +277,12 @@ public sealed partial class BrowserController
         if (needsRefresh) Refresh();
     }
 
+    private void RestoreMissingTabIcons()
+    {
+        // Un profil ancien peut n'avoir ni icône dans la session, ni icône locale. La récupérer sans réveiller l'onglet.
+        foreach (var tab in _tabs.Tabs.Where(t => !t.Private && !_favicons.ContainsKey(t.Id)))
+            FetchStartIcon(tab.Url, recoverMissing: tab.Pinned);
+    }
+
     private const int MaxSessionIcon = 48_000; // caractères : une icône plus lourde n'est pas gardée dans la session
 }

@@ -76,7 +76,17 @@ internal static class ChatAttachmentFiles
         return pages;
     }
 
-    private static async Task<(string Mime, byte[] Bytes)> ImageAsync(byte[] bytes)
+    public static async Task<string?> ThumbnailAsync(byte[] bytes)
+    {
+        try
+        {
+            var preview = await ImageAsync(bytes, maxSide: 144, keepOriginal: 0);
+            return preview.Bytes.Length <= 48 * 1024 ? $"data:{preview.Mime};base64,{Convert.ToBase64String(preview.Bytes)}" : null;
+        }
+        catch (InvalidDataException) { return null; }
+    }
+
+    private static async Task<(string Mime, byte[] Bytes)> ImageAsync(byte[] bytes, int maxSide = MaxImageSide, int keepOriginal = KeepImageBytes)
     {
         var original = Sniff(bytes);
         try
@@ -84,8 +94,8 @@ internal static class ChatAttachmentFiles
             using var source = await StreamOf(bytes);
             var decoder = await BitmapDecoder.CreateAsync(source);
             var side = Math.Max(decoder.PixelWidth, decoder.PixelHeight);
-            if (original is not null && side <= MaxImageSide && bytes.Length <= KeepImageBytes) return (original, bytes);
-            var scale = Math.Min(1, (double)MaxImageSide / side);
+            if (original is not null && side <= maxSide && bytes.Length <= keepOriginal) return (original, bytes);
+            var scale = Math.Min(1, (double)maxSide / side);
             var transform = new BitmapTransform { ScaledWidth = (uint)Math.Max(1, decoder.PixelWidth * scale), ScaledHeight = (uint)Math.Max(1, decoder.PixelHeight * scale), InterpolationMode = BitmapInterpolationMode.Fant };
             using var bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, transform, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
             using var output = new InMemoryRandomAccessStream();

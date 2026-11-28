@@ -35,6 +35,7 @@ export function PromptInput({
   defaultModel,
   onModelChange,
   onSubmit,
+  allowEmpty = false,
   loading = false,
   onStop,
   minRows = 2,
@@ -64,7 +65,7 @@ export function PromptInput({
   const currentModel = models.find(
     (option) => option.value === currentModelValue,
   );
-  const canSubmit = Boolean(currentValue.trim()) && !disabled && !loading;
+  const canSubmit = (allowEmpty || Boolean(currentValue.trim())) && !disabled && !loading;
 
   const setRefs = useCallback(
     (node: HTMLTextAreaElement | null) => {
@@ -114,7 +115,7 @@ export function PromptInput({
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     const prompt = currentValue.trim();
-    if (!prompt || disabled || loading) return;
+    if (!canSubmit) return;
 
     onSubmit?.(prompt, currentModelValue);
     if (value === undefined) setInternalValue("");

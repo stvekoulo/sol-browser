@@ -122,7 +122,7 @@ public sealed partial class BrowserController
             var state = await SharedExtensions.SnapshotAsync();
             if (!state.TryGetValue(id, out var enabled) || enabled is null) return;
             await SharedExtensions.SetAsync(id, remove ? null : !enabled.Value);
-            await _pages.SyncExtensionsAsync(reloadId: !remove && !enabled.Value ? id : null);
+            await _pages.SyncExtensionsAsync();
             ExtensionPopup?.Hide();
             _pages.ApplySettings();
             await RefreshExtensionsAsync();

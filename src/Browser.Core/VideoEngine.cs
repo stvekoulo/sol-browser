@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace Browser.Core;
 
 // Outils indépendants, acquis seulement au premier téléchargement, jamais depuis une page web.
-public static class VideoEngine
+public static partial class VideoEngine
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(12) };
     private static readonly SemaphoreSlim EnsureGate = new(1, 1);
@@ -66,34 +66,20 @@ public static class VideoEngine
                     && Hash(path) == e.Hash))
                 {
                     var executable = entries.First(e => Path.GetFileName(e.File) == executableName);
+                    if (tool == "yt-dlp") CheckDownloaderRelease(root, assetName, executable);
                     return SafeChild(folder, executable.File)!;
                 }
             }
             catch (Exception e) when (e is IOException or JsonException or InvalidOperationException or ArgumentException) { }
         }
         phase(tool == "ffmpeg" ? "engine.ffmpeg" : "engine.downloader");
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
-        request.Headers.UserAgent.ParseAdd("Sol-Video/1.0");
-        using var response = await Http.SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
-        using var metadata = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-        var asset = metadata.RootElement.GetProperty("assets").EnumerateArray().First(e => e.GetProperty("name").GetString() == assetName);
-        var digest = asset.GetProperty("digest").GetString();
-        if (digest is null || !digest.StartsWith("sha256:") || digest.Length != 71) throw new InvalidDataException("Missing SHA256");
-        var url = asset.GetProperty("browser_download_url").GetString()!;
-        if (!url.StartsWith($"https://github.com/{repo}/releases/download/", StringComparison.Ordinal)) throw new InvalidDataException("Asset origin");
+        var asset = await LatestAssetAsync(repo, assetName, ct);
         var temp = Path.Combine(root, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);
         try
         {
             var archive = Path.Combine(temp, "asset");
-            using (var download = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
-            {
-                download.EnsureSuccessStatusCode();
-                await using var target = File.Create(archive);
-                await download.Content.CopyToAsync(target, ct);
-            }
-            if (!Hash(archive).Equals(digest[7..], StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("SHA256 mismatch");
+            await DownloadVerifiedAsync(asset, archive, ct);
             var unpacked = Path.Combine(temp, "unpacked");
             Directory.CreateDirectory(unpacked);
             if (zip) ZipFile.ExtractToDirectory(archive, unpacked);
@@ -109,6 +95,32 @@ public static class VideoEngine
             return SafeChild(folder, executable.File)!;
         }
         finally { if (Directory.Exists(temp)) Directory.Delete(temp, true); }
+    }
+
+    private sealed record ReleaseAsset(string Url, string Hash);
+
+    private static async Task<ReleaseAsset> LatestAssetAsync(string repo, string assetName, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
+        request.Headers.UserAgent.ParseAdd("Sol-Video/1.0");
+        using var response = await Http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        using var metadata = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        var asset = metadata.RootElement.GetProperty("assets").EnumerateArray().First(e => e.GetProperty("name").GetString() == assetName);
+        var digest = asset.GetProperty("digest").GetString();
+        if (digest is null || !digest.StartsWith("sha256:", StringComparison.Ordinal) || digest.Length != 71 || !digest[7..].All(Uri.IsHexDigit))
+            throw new InvalidDataException("Missing SHA256");
+        var url = asset.GetProperty("browser_download_url").GetString();
+        if (url is null || !url.StartsWith($"https://github.com/{repo}/releases/download/", StringComparison.Ordinal)) throw new InvalidDataException("Asset origin");
+        return new(url, digest[7..].ToUpperInvariant());
+    }
+
+    private static async Task DownloadVerifiedAsync(ReleaseAsset asset, string path, CancellationToken ct)
+    {
+        using var download = await Http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, ct);
+        download.EnsureSuccessStatusCode();
+        await using (var target = File.Create(path)) await download.Content.CopyToAsync(target, ct);
+        if (Hash(path) != asset.Hash) throw new InvalidDataException("SHA256 mismatch");
     }
 
     private static string Hash(string path)

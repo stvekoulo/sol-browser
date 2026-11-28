@@ -71,7 +71,7 @@ type WebView = {
   removeEventListener(type: 'message', handler: (e: MessageEvent) => void): void;
 };
 
-const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview;
+export const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview;
 
 export const send = (command: Command) => webview?.postMessage(JSON.stringify(command));
 export const painted = () => webview?.postMessage('"ui.painted"');

@@ -11,9 +11,9 @@ public sealed partial class PageHost
 
     // La préparation d'une vue enchaîne des appels au moteur : s'il échoue en route, l'onglet redevient endormi au lieu
     // de laisser une vue vide, et il sera retenté à la prochaine activation.
-    private async Task AddGuardedAsync(Tab tab)
+    private async Task AddGuardedAsync(Tab tab, bool recoverFavicon = false)
     {
-        try { await AddAsync(tab); }
+        try { await AddAsync(tab, recoverFavicon: recoverFavicon); }
         catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
         {
             DebugLog.Write($"tab.prepare.failed {tab.Id} {e.GetType().Name} {e.HResult}");
@@ -24,7 +24,7 @@ public sealed partial class PageHost
         }
     }
 
-    private async Task<CoreWebView2?> AddAsync(Tab tab, bool navigate = true)
+    private async Task<CoreWebView2?> AddAsync(Tab tab, bool navigate = true, bool recoverFavicon = false)
     {
         if (!_watchLayout)
         {
@@ -115,8 +115,14 @@ public sealed partial class PageHost
         core.DocumentTitleChanged += (_, _) => PageChanged?.Invoke(tab.Id, null, core.DocumentTitle);
         core.HistoryChanged += (_, _) => RuntimeChanged?.Invoke();
         core.Settings.IsBuiltInErrorPageEnabled = false; // les erreurs de chargement sont affichées par le navigateur
+        ulong? reloadNavigation = null;
         core.NavigationStarting += (_, e) =>
         {
+            if (!e.IsRedirected)
+            {
+                var retry = _errorUrl.GetValueOrDefault(tab.Id) == e.Uri && !_showingError.Contains(tab.Id);
+                reloadNavigation = recoverFavicon || retry || e.NavigationKind == CoreWebView2NavigationKind.Reload ? e.NavigationId : null;
+            }
             _pdf.Remove(tab.Id);
             if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var document) && document.AbsolutePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) _pdf.Add(tab.Id);
             core.Settings.IsZoomControlEnabled = IsPdf(tab.Id);
@@ -170,7 +176,17 @@ public sealed partial class PageHost
             // vérifications anti-robots, par exemple, répondent 403 puis rechargent la vraie page.
             if (e.IsSuccess || (e.HttpStatusCode >= 400 && e.WebErrorStatus is not
                 (CoreWebView2WebErrorStatus.ValidProxyAuthenticationRequired or CoreWebView2WebErrorStatus.ValidAuthenticationCredentialsRequired)))
-            { if (!_errorUrl.ContainsKey(tab.Id)) Loaded?.Invoke(tab.Id); }
+            {
+                if (!_errorUrl.ContainsKey(tab.Id))
+                {
+                    if (reloadNavigation == e.NavigationId)
+                    {
+                        recoverFavicon = false;
+                        _ = RecoverReloadedFaviconAsync(tab.Id, core, e.NavigationId);
+                    }
+                    Loaded?.Invoke(tab.Id);
+                }
+            }
             // Ni une navigation annulée (arrêt, remplacement), ni un lien devenu téléchargement ne sont des erreurs.
             else if (!downloading && !_errorUrl.ContainsKey(tab.Id)
                 && e.WebErrorStatus is not (CoreWebView2WebErrorStatus.OperationCanceled or CoreWebView2WebErrorStatus.ConnectionAborted

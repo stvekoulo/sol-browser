@@ -5,6 +5,9 @@ namespace Browser.Core;
 
 public sealed partial class VideoDownload
 {
+    private bool CanResolveAgain(Exception error) => _fallbackPage is { } page && page != _url && VideoSources.IsHttp(page)
+        && error is HttpRequestException or HttpIOException or InvalidDataException;
+
     private async Task DownloadDirectAsync(CancellationToken ct)
     {
         if (VideoAudioFormat.IsAudio(_output)) { await DownloadDirectAudioAsync(ct); return; }
@@ -108,8 +111,9 @@ public sealed partial class VideoDownload
             return r;
         }
         var result = await SegmentedTransfer.RunAsync(http, Request, path, progress, ct,
-            accept: mime => !(mime.Contains("html") || mime.Contains("json") || mime.Contains("xml")));
-        if (result.Bytes == 0) throw new IOException("Empty media");
+            accept: mime => !(mime.Contains("html") || mime.Contains("json") || mime.Contains("xml")),
+            parts: _audioUrl is null ? SegmentedTransfer.Connections : SegmentedTransfer.Connections / 2);
+        if (result.Bytes == 0) throw new InvalidDataException("Empty media");
         var mime = result.MediaType;
         return mime.Contains("webm") ? ".webm" : mime.Contains("quicktime") ? ".mov" : mime.Contains("matroska") ? ".mkv"
             : mime.Contains("ogg") ? ".ogv" : ".mp4";

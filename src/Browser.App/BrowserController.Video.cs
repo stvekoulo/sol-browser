@@ -12,11 +12,13 @@ public sealed partial class BrowserController
     private CancellationTokenSource? _videoProbeCancel;
     private (string SourceId, int[] Heights)? _videoQualities;
 
-    private void OpenVideos(string id)
+    private void OpenVideos(string id, string? selectedMedia = null)
     {
-        if (!_settings.VideoDownloads || _pages.CoreOf(id) is not { } core || _pages.VideosOf(id).Count == 0) return;
+        if (!_settings.VideoDownloads || _pages.CoreOf(id) is not { } core) return;
+        if (selectedMedia is not null && _pages.VideosOf(id).Count == 0) _pages.UseSelectedVideo(id, core, selectedMedia);
+        if (_pages.VideosOf(id).Count == 0) return;
         HidePopup();
-        _videoProbeCancel?.Cancel(); _videoQualities = null;
+        _videoProbeCancel?.Cancel(); _videoProbeCancel = null; _videoQualities = null;
         _videoPicker = (id, core.Source);
         if (PublishVideoCatalog(id, true)) return;
         _popup.ShowCentered(520, JsonSerializer.Serialize(new
@@ -88,7 +90,7 @@ public sealed partial class BrowserController
             cookies.AddRange(await _pages.VideoCookiesAsync(id, url, referer));
             if (_closingWindow || _videoPicker != picker || core.Source != picker.Url || _pages.VideoProtected(id)) return;
             var job = new VideoDownload(url, referer, title, folder, Path.Combine(AppPaths.BaseDir, "tools", "video"), cookies.DistinctBy(c => (c.Domain,c.Path,c.Name)).ToArray(), height,
-                direct, direct ? variant!.AudioUrl : null, output: output);
+                direct, direct ? variant!.AudioUrl : null, output: output, fallbackPage: picker.Url);
             HidePopup(); _videoPicker = null;
             AddVideoDownload(id, job); DownloadsChanged(throttle: false);
         }

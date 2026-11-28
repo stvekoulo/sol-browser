@@ -14,11 +14,13 @@ try {
   await host.wait(()=>notes.evaluate('!!document.querySelector(".note-card")'),'note');
   await command({type:'chat.toggle'});const chat=await host.connect('#chat');
   await host.wait(()=>chat.evaluate('!!document.querySelector(".sol-chat")'),'chat mounted');
+  await chat.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.event==='theme')window.__fan=e.data.fan;})`);
   await chat.evaluate(`new Promise(resolve=>{const ready=e=>{if(e.data.chat){chrome.webview.removeEventListener('message',ready);resolve(true)}};chrome.webview.addEventListener('message',ready);chrome.webview.postMessage(JSON.stringify({type:'chat.ready'}))})`);
   const seed=()=>chat.evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:{chat:true,ready:true,account:'test',busy:false,error:null,messages:[{from:'assistant',text:'Une réponse de test avec un lien très long https://example.invalid/'+ 'long'.repeat(40)}]}}))`);
   const enabled=async index=>{
     await command({type:'settings.set',id:'fanEnabled',index});
     await host.wait(async()=>JSON.parse(await readFile(resolve(host.profile,'settings.json'),'utf8')).FanEnabled===!!index,'preference');
+    await host.wait(()=>chat.evaluate(`window.__fan?.enabled===${!!index}`),'chat applies fan preference');
     await seed();
   };
   const move=async(page,selector,button)=>{
@@ -29,6 +31,7 @@ try {
   await host.wait(async()=>{await seed();return chat.evaluate('!!document.querySelector(".nod")');},'assistant action wrapper');
   assert.equal(await chat.evaluate('document.querySelectorAll(".nod-act").length'),0,'no unused mounted chat buttons');
   await command({type:'settings.set',id:'fanTrigger',index:0});
+  await host.wait(()=>chat.evaluate('window.__fan?.trigger===0'),'chat applies hover mode');
   await move(chat,'.nod');await host.wait(()=>chat.evaluate('document.querySelectorAll(".nod-act:not(:disabled)").length===2'),'hover opens inline chat actions');
   await enabled(0);
   for(const page of [notes,chat]){await move(page,'.nod');assert.equal(await page.evaluate('document.querySelectorAll(".nod-act:not(:disabled)").length'),0);}

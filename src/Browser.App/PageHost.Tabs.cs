@@ -106,7 +106,7 @@ public sealed partial class PageHost
             _navigation.Remove(id);
             _ = ReloadResponsiveAsync(id, core);
         }
-        else if (_asleep.Remove(id, out var asleep)) Add(asleep); // onglet déchargé : le recharger, c'est le recréer
+        else if (_asleep.Remove(id, out var asleep)) _ = AddGuardedAsync(asleep, recoverFavicon: true);
         foreach (var mirror in _sims.GetValueOrDefault(id, []).Skip(1))
         {
             _following.Add(mirror.View);

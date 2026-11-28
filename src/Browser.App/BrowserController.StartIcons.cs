@@ -9,6 +9,7 @@ namespace Browser.App;
 public sealed partial class BrowserController
 {
     private readonly SemaphoreSlim _startIconSlots = new(4);
+    private readonly Dictionary<string, Task> _startIconFetches = new();
     private readonly DispatcherTimer _startIconPublish = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private bool _startIconTimerWired;
 
@@ -16,7 +17,8 @@ public sealed partial class BrowserController
     {
         if (!IsWeb(url) || url is Settings.DefaultHomePage or QuickNotes.PageUrl) return null;
         var domain = SiteShortcut.DomainOf(url);
-        return _startIcons.GetValueOrDefault(domain) ?? _db.CachedSiteIcon(domain).Icon ?? ShortcutFor(url)?.Icon;
+        return _startIcons.GetValueOrDefault(domain) ?? _db.CachedSiteIcon(domain).Icon
+            ?? (ShortcutFor(url)?.Icon is { Length: > 0 } shortcutIcon ? shortcutIcon : null);
     }
 
     private string? TabSiteIcon(string domain) => _tabs.Tabs
@@ -36,25 +38,25 @@ public sealed partial class BrowserController
         if (_closingWindow || _tabs.Tabs.FirstOrDefault(t => t.Id == id) is not { Private: false } tab) return;
         if (!IsWeb(tab.Url) || tab.Url is Settings.DefaultHomePage or QuickNotes.PageUrl) return;
         var domain = SiteShortcut.DomainOf(tab.Url);
-        var icon = _startIcons.GetValueOrDefault(domain) ?? data;
+        var known = KnownSiteIcon(tab.Url);
+        var icon = known ?? data;
         SetTabFavicon(id, icon);
-        LearnShortcutIcon(id, icon);
-        if (_startIcons.TryGetValue(domain, out var siteIcon) && siteIcon is null)
+        if (known is null)
         {
-            UseCachedIcon(domain, icon);
+            // Lancer la recherche d'une meilleure icône avant de dater l'icône fournie par WebView2.
+            FetchStartIcon(tab.Url);
+            _startIcons[domain] ??= icon;
             CacheStartIcon(domain, icon);
-            ApplySiteIconToTabs(domain, icon);
         }
+        ApplySiteIcon(domain, icon);
         PublishStartIcons();
     }
 
-    private void ApplySiteIconToTabs(string domain, string icon)
+    private void ApplySiteIcon(string domain, string icon)
     {
         foreach (var tab in _tabs.Tabs.Where(t => !t.Private && SiteShortcut.DomainOf(t.Url) == domain))
-        {
             SetTabFavicon(tab.Id, icon);
-            LearnShortcutIcon(tab.Id, icon);
-        }
+        ApplySiteIconToShortcuts(domain, icon);
     }
 
     private void CacheStartIcon(string domain, string? icon)
@@ -64,25 +66,6 @@ public sealed partial class BrowserController
         catch (Microsoft.Data.Sqlite.SqliteException) { DebugLog.Write("start.icon.cache-write-failed"); }
     }
 
-    // Une icône mise en cache avant leur réduction sert telle quelle cette fois, puis est remplacée par sa version réduite.
-    private void UseCachedIcon(string domain, string? icon)
-    {
-        _startIcons[domain] = icon;
-        if (icon is { Length: > MaxStartIcon }) _ = ReplaceWithSmallIconAsync(domain, icon);
-    }
-
-    private async Task ReplaceWithSmallIconAsync(string domain, string icon)
-    {
-        var small = (await PrepareSiteIconAsync(icon))?.Data;
-        if (_closingWindow || small == icon || _startIcons.GetValueOrDefault(domain) != icon) return;
-        if (small is null) return;
-        _startIcons[domain] = small;
-        CacheStartIcon(domain, small);
-        ApplySiteIconToTabs(domain, small);
-        PublishStartIcons();
-    }
-
-    private const int MaxStartIcon = 6_000;
     private const int RenderedIconSize = 96;
     private sealed record SiteIcon(string Data, int Size);
 
@@ -149,16 +132,38 @@ public sealed partial class BrowserController
         _ = PostStartWallpaperAsync(id);
     }
 
-    private async void FetchStartIcon(string url) => await FetchStartIconAsync(url);
-    private async Task FetchStartIconAsync(string url)
+    private async void FetchStartIcon(string url, bool recoverMissing = false) => await FetchStartIconAsync(url, recoverMissing);
+
+    private async void RecoverMissingTabFavicon(string id)
     {
-        if (_closingWindow) return;
+        if (!_favicons.ContainsKey(id) && _tabs.Tabs.FirstOrDefault(t => t.Id == id) is { Private: false } tab)
+            await FetchStartIconAsync(tab.Url, recoverMissing: true, retryMissing: true);
+    }
+
+    private async Task FetchStartIconAsync(string url, bool recoverMissing = false, bool retryMissing = false)
+    {
+        if (_closingWindow || !IsWeb(url) || url is Settings.DefaultHomePage or QuickNotes.PageUrl) return;
         var domain = SiteShortcut.DomainOf(url);
-        if (_startIcons.ContainsKey(domain)) return;
+        if (retryMissing && _startIconFetches.TryGetValue(domain, out var running)) await running;
+        if (_closingWindow || _startIconFetches.ContainsKey(domain)) return;
+        if (_startIcons.TryGetValue(domain, out var existing) && (!retryMissing || existing is not null))
+        {
+            if (retryMissing && existing is not null) ApplySiteIcon(domain, existing);
+            return;
+        }
         var cached = _db.CachedSiteIcon(domain);
-        var fallback = cached.Icon ?? TabSiteIcon(domain) ?? ShortcutFor(url)?.Icon;
+        var shortcutIcon = ShortcutFor(url)?.Icon;
+        var fallback = cached.Icon ?? TabSiteIcon(domain) ?? (string.IsNullOrEmpty(shortcutIcon) ? null : shortcutIcon);
         _startIcons[domain] = fallback;
-        if (cached.Found && fallback is null) return;
+        if (cached.Found && fallback is null && !recoverMissing) return;
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _startIconFetches.Add(domain, completion.Task);
+        try { await ResolveStartIconAsync(url, domain, cached, fallback); }
+        finally { _startIconFetches.Remove(domain); completion.TrySetResult(); }
+    }
+
+    private async Task ResolveStartIconAsync(string url, string domain, (bool Found, string? Icon) cached, string? fallback)
+    {
         await _startIconSlots.WaitAsync();
         string? icon;
         try {
@@ -167,7 +172,7 @@ public sealed partial class BrowserController
             {
                 var previous = fallback is null ? null : await PrepareSiteIconAsync(fallback);
                 if (previous is null && _startIcons[domain] == fallback) _startIcons[domain] = null;
-                var found = cached.Found && previous is not null ? null : await FetchSiteIconAsync(url);
+                var found = cached.Found && cached.Icon is not null && previous is not null ? null : await FetchSiteIconAsync(url);
                 // Une icône WebView2 peut arriver pendant la requête réseau.
                 if (_startIcons[domain] is { } current && current != fallback)
                     previous = await PrepareSiteIconAsync(current) ?? previous;
@@ -180,7 +185,7 @@ public sealed partial class BrowserController
         icon ??= _startIcons[domain];
         _startIcons[domain] = icon;
         if (!cached.Found || icon != cached.Icon) CacheStartIcon(domain, icon);
-        if (icon is not null) ApplySiteIconToTabs(domain, icon);
+        if (icon is not null) ApplySiteIcon(domain, icon);
         PublishStartIcons();
     }
 

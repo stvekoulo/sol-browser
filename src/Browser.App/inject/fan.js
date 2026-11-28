@@ -282,7 +282,8 @@
     const [action, , value] = current.actions[Number(b.dataset.i)];
     const r = rectOf(current);
     post(stringify(assign(createNull(null), { sol: 'fan', key: KEY, kind: current.kind, action, value: String(value).slice(0, 50000),
-      x: r.right, y: r.top, ratio: devicePixelRatio, title: document.title, language: document.documentElement.lang || '' })));
+      x: r.right, y: r.top, ratio: devicePixelRatio, title: document.title, language: document.documentElement.lang || '',
+      protectedMedia: current.kind === 'video' && !!current.el.mediaKeys })));
     dismiss();
   }
 })();

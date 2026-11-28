@@ -30,10 +30,24 @@ run(['-i',resolve(fixture,'direct.mp4'),'-map','0:v','-map','0:a','-c','copy','-
 await writeFile(resolve(fixture,'master.m3u8'),'#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=1280x720\n720.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=1920x1080\n1080.m3u8\n');
 const files=new Map(await Promise.all((await readdir(fixture)).map(async name=>[name,await readFile(resolve(fixture,name))])));
 const mime=name=>({'.mp4':'video/mp4','.mpd':'application/dash+xml','.m3u8':'application/vnd.apple.mpegurl','.ts':'video/mp2t','.m4s':'video/mp4'}[extname(name)]??'application/octet-stream');
-let slow=false;
+let slow=false, expired=false, staleRequests=0, pageReloads=0;
 const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/Sol.exe',{downloads:true,serve(req,res){
   const path=new URL(req.url,'http://fixture').pathname;
   const name=path.split('/').at(-1);
+  if(req.url==='/fallback/watch?v=fixture') {
+    pageReloads++;
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Set-Cookie':'sol_video_session=ok; HttpOnly; Path=/'});
+    res.end(`<title>Vidéo avec lien expiré</title><video controls preload="none" src="/direct.mp4"></video>
+      <script>window.ytInitialPlayerResponse={streamingData:{formats:[{itag:22,url:location.origin+'/stale.mp4',height:720,mimeType:'video/mp4',audioQuality:'medium'}]}};
+      fetch('/stale.mp4',{referrerPolicy:'origin'}).then(r=>r.arrayBuffer()).then(()=>window.originalMediaLoaded=true);</script>`);
+    return true;
+  }
+  if(name==='stale.mp4') {
+    staleRequests++;
+    if(expired) {res.writeHead(200,{'Content-Type':'text/html'});res.end('Session du lien expirée');}
+    else {res.writeHead(200,{'Content-Type':'video/mp4'});res.end(files.get('direct.mp4'));}
+    return true;
+  }
   if(files.has(name)) {
     if(!(req.headers.cookie??'').includes('sol_video_session=ok')) {res.writeHead(403);res.end();return true;}
     const bytes=files.get(name),start=Number(/^bytes=(\d+)-/.exec(req.headers.range??'')?.[1]??0);
@@ -43,8 +57,10 @@ const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/n
       res.on('close',()=>clearInterval(timer));
     } else res.end(bytes.subarray(start));return true;
   }
-  if(['/video','/hls','/dash','/plain','/iframe'].includes(path)) {
-    const body=path==='/plain'?'<h1>Pas de vidéo</h1>':path==='/iframe'?'<iframe src="/video"></iframe>':path==='/video'?'<video controls src="/direct.mp4"></video>':`<video controls></video><script>fetch('${path==='/hls'?'/master.m3u8':'/stream.mpd'}')</script>`;
+  if(['/video','/hls','/dash','/plain','/iframe','/action'].includes(path)) {
+    const earlyAction=`<script>const send=chrome.webview.postMessage.bind(chrome.webview);
+      chrome.webview.postMessage=value=>{if(!value?.solVideo)send(value)};</script><video controls preload="none" src="/direct.mp4"></video>`;
+    const body=path==='/action'?earlyAction:path==='/plain'?'<h1>Pas de vidéo</h1>':path==='/iframe'?'<iframe src="/video"></iframe>':path==='/video'?'<video controls src="/direct.mp4"></video>':`<video controls></video><script>fetch('${path==='/hls'?'/master.m3u8':'/stream.mpd'}')</script>`;
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Set-Cookie':'sol_video_session=ok; HttpOnly; SameSite=Lax; Path=/'});res.end(`<html><head><title>Vidéo de test Sol</title></head><body>${body}</body></html>`);return true;
   }
   return false;
@@ -58,9 +74,10 @@ const active=async()=>{const s=await state();return s.tabs.find(t=>t.id===s.acti
 const latest=()=>dock.evaluate('window.__downloads?.items??[]');
 async function navigate(path) {
   const id=(await state()).activeId;
-  await cmd({type:'nav.go',id,input:host.origin+path});
-  page=await host.connect(host.origin+path);
-  await host.wait(()=>page.evaluate('document.readyState==="complete"'),'page ready');return id;
+  const url=host.origin+path;
+  await cmd({type:'nav.go',id,input:url});
+  page=await host.connect(url);
+  await host.wait(()=>page.evaluate(`document.URL===${JSON.stringify(url)}&&document.readyState==="complete"`),'page ready');return id;
 }
 async function inspect(kind) {
   const id=(await state()).activeId;
@@ -68,14 +85,16 @@ async function inspect(kind) {
   await cmd({type:'video.open',id});
   await host.wait(()=>popup.evaluate('window.__video?.phase==="ready"||window.__video?.items?.length'),'cached qualities or sources');
   let view=await popup.evaluate('window.__video');
+  let selectedSource=view.sourceId;
   if(view.phase!=='ready') {
     const source=view.items.find(s=>s.kind===kind);assert(source,`Source ${kind}`);
+    selectedSource=source.id;
     await cmd({type:'video.inspect',id,query:source.id});
   }
   await host.wait(async()=>{
     const p=await popup.evaluate('window.__video');
     if(p.phase==='failed')throw new Error('Video inspection failed');
-    return p.phase==='ready';
+    return p.phase==='ready'&&p.sourceId===selectedSource;
   },'qualities',60000);
   view=await popup.evaluate('window.__video');
   return {id,source:{id:view.sourceId},view};
@@ -96,7 +115,7 @@ try {
   const shot=await popup.call('Page.captureScreenshot');await writeFile(resolve(host.base,'video-quality-picker.png'),Buffer.from(shot.data,'base64'));
   await cmd({type:'video.download',id:hls.id,query:hls.source.id,index:720});
   dock=await host.connect('#dock');
-  await dock.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.popup==='downloads')window.__downloads=e.data});chrome.webview.postMessage('{"type":"ui.ready"}')`);
+  await dock.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.popup==='downloads')window.__downloads=e.data});chrome.webview.postMessage('{"type":"dock.ready"}')`);
   await host.wait(async()=>(await latest()).some(d=>d.state==='Completed'),'HLS completed',60000);
   const hlsJob=(await latest()).find(d=>d.state==='Completed');
   const hlsFiles=await readdir(resolve(host.base,'downloads'));assert.equal(hlsFiles.length,1);
@@ -107,7 +126,10 @@ try {
   const dashFiles=(await readdir(resolve(host.base,'downloads'))).filter(p=>!hlsFiles.includes(p));assert.equal(dashFiles.length,1);
   const dashStreams=probe(resolve(host.base,'downloads',dashFiles[0]));assert(dashStreams.some(s=>s.codec_type==='video'));assert(dashStreams.some(s=>s.codec_type==='audio'));
   await navigate('/iframe');await host.wait(async()=>(await active()).videos>0,'iframe detection');
-  await navigate('/video');await host.wait(async()=>(await active()).videos>0,'direct detection');
+  await navigate('/action');
+  await host.wait(()=>page.evaluate('!!document.querySelector("video")'),'action video is present');
+  assert.equal((await active()).videos,0,'the early action has no detected sources yet');
+  await popup.evaluate('window.__video=null');
   await cmd({type:'settings.set',id:'fanEnabled',index:1});await cmd({type:'settings.set',id:'fanTrigger',index:2});
   const videoPoint=await page.evaluate(`(()=>{const r=document.querySelector('video').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+30}})()`);
   for(const type of ['mouseMoved','mousePressed','mouseReleased'])await page.call('Input.dispatchMouseEvent',{type,...videoPoint,...(type==='mouseMoved'?{}:{button:'right',clickCount:1})});
@@ -121,8 +143,9 @@ try {
   const point={x:(box[0]+box[4])/2,y:(box[1]+box[5])/2};
   await writeFile(resolve(host.base,'video-fan.png'),Buffer.from((await page.call('Page.captureScreenshot')).data,'base64'));
   for(const type of ['mouseMoved','mousePressed','mouseReleased'])await page.call('Input.dispatchMouseEvent',{type,...point,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})});
-  await host.wait(()=>popup.evaluate('window.__video.phase==="ready"||window.__video.items.length>0'),'fan opens quality flow');
+  await host.wait(()=>popup.evaluate('window.__video?.phase==="ready"||window.__video?.items.length>0'),'fan opens quality flow without earlier detection');
   await cmd({type:'popup.close'});
+  await navigate('/video');await host.wait(async()=>(await active()).videos>0,'direct detection');
   const direct=await inspect('file');slow=true;
   await cmd({type:'video.download',id:direct.id,query:direct.source.id,index:direct.view.selected});
   const job=await host.wait(async()=>(await latest()).find(d=>d.state==='InProgress'&&d.received>0),'direct progression');
@@ -133,6 +156,20 @@ try {
   await host.wait(async()=>(await latest()).find(d=>d.id===job.id)?.state==='InProgress','video resume');
   await cmd({type:'download.cancel',id:job.id});
   await host.wait(async()=>(await latest()).find(d=>d.id===job.id)?.canceled,'video cancel');
+  slow=false;
+  await navigate('/fallback/watch?v=fixture');
+  await host.wait(()=>page.evaluate('window.originalMediaLoaded'),'player loaded media with an origin-only referer');
+  const stale=await inspect('file');
+  assert.equal(stale.view.sourceId,'catalog');
+  assert(stale.view.qualities.includes(720));
+  const alreadyDownloaded=await readdir(resolve(host.base,'downloads'));
+  expired=true;
+  await cmd({type:'video.download',id:stale.id,query:stale.source.id,index:720});
+  const recovered=await host.wait(async()=>(await readdir(resolve(host.base,'downloads')))
+    .find(name=>name.endsWith('.mp4')&&!alreadyDownloaded.includes(name)), 'expired media recovered from its original page',60000);
+  assert(staleRequests>=2&&pageReloads>=2,'the direct URL was tried and the exact watch page was requested again');
+  const recoveredStreams=probe(resolve(host.base,'downloads',recovered));
+  assert(recoveredStreams.some(s=>s.height===720)&&recoveredStreams.some(s=>s.codec_type==='audio'));
   await navigate('/plain');await delay(600);assert.equal((await active()).videos,0);
   await navigate('/video');await host.wait(async()=>(await active()).videos>0,'video returns');
   await page.evaluate(`document.querySelector('video').dispatchEvent(new Event('encrypted',{bubbles:true}))`);

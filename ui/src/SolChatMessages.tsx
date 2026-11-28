@@ -1,4 +1,4 @@
-import { Copy, NotebookPen } from 'lucide-react';
+import { Copy, NotebookPen, Paperclip } from 'lucide-react';
 import {
   Message,
   MessageBubble,
@@ -48,7 +48,7 @@ export function SolChatMessages({
   voice,
   onPickSuggestion,
 }: {
-  messages: { from: 'user' | 'assistant'; text: string }[];
+  messages: { from: 'user' | 'assistant'; text: string; files?: string[] }[];
   busy: boolean;
   ready: boolean;
   focus?: string;
@@ -108,7 +108,12 @@ export function SolChatMessages({
               </CornerActions>
             ) : (
               <MessageBubble variant={m.from === 'user' ? 'solid' : 'ghost'}>
-                <MessageBubbleContent>{m.from === 'user' ? m.text : <SolMarkdown text={m.text} />}</MessageBubbleContent>
+                <MessageBubbleContent>{m.from === 'user' ? <>
+                  {m.text}
+                  {!!m.files?.length && <ul className="sol-chat-sent-files" aria-label={t('Fichiers envoyés', 'Sent files')}>
+                    {m.files.map((name, index) => <li key={index}><Paperclip size={13} aria-hidden /><span title={name}>{name}</span></li>)}
+                  </ul>}
+                </> : <SolMarkdown text={m.text} />}</MessageBubbleContent>
               </MessageBubble>
             )}
           </MessageContent>

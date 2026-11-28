@@ -19,6 +19,12 @@ public sealed partial class PageHost
             var action = root.GetProperty("action").GetString() ?? "";
             var value = root.GetProperty("value").GetString() ?? "";
             if (kind is not ("selection" or "link" or "image" or "code" or "video") || value.Length is 0 or > 50_000) return;
+            if (kind == "video" && settings.VideoDownloads && root.TryGetProperty("protectedMedia", out var drm) && drm.ValueKind == JsonValueKind.True
+                && view.CoreWebView2 is { } core && Browser.Core.VideoSources.IsHttp(core.Source))
+            {
+                if (!_videos.TryGetValue(tabId, out var page) || page.Url != core.Source) _videos[tabId] = page = new(core.Source);
+                page.Protected = true;
+            }
             var ratio = root.GetProperty("ratio").GetDouble() / view.XamlRoot.RasterizationScale;
             if (!double.IsFinite(ratio) || ratio <= 0) ratio = 1;
             var origin = view.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));

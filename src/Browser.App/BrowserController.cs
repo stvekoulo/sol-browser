@@ -170,6 +170,7 @@ public sealed partial class BrowserController
             Refresh();
         };
         _pages.FaviconChanged += LearnPageFavicon;
+        _pages.FaviconRecoveryRequested += RecoverMissingTabFavicon;
         _pages.ContextMenuRequested += OpenContextMenu;
         _pages.DeviceAreaMenuRequested += (tabId, x, y) => ShowMenu(x, y, DeviceEntries(tabId, x, y));
         _pages.StatusChanged += (id, text) =>

@@ -45,6 +45,7 @@ export interface NotificationStackProps {
   expanded?: boolean;
   defaultExpanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  manualExpansion?: boolean;
   onViewAll?: () => void;
   maxVisible?: number;
   collapsedLabel?: ReactNode;

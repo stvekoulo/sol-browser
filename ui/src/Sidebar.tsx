@@ -1,52 +1,24 @@
 import { memo, useEffect, useState } from 'react';
 import { Button } from '@/components/motion/button/base';
-import { anchorBox, onState, send, type State } from './bridge';
+import { anchorBox, onState, send } from './bridge';
 import { t, useLang } from './i18n';
 import { Icon } from './Icons';
 import { SidebarPinned } from './SidebarPinned';
 import { SidebarTabs } from './SidebarTabs';
 import { useSidebarDrag } from './useSidebarDrag';
+import { useSidebarFeed } from './sidebarFeed';
 import { WindowControls, useWindowDrag } from './WindowControls';
 
 export { useIconLook } from './useIconLook';
 
-type Icons = Record<string, string | null | undefined>;
-
 const Sidebar = memo(function Sidebar() {
-  const [state, setState] = useState<State | null>(null);
-  const [icons, setIcons] = useState<Icons>({});
+  // État et icônes : reçus même avant l'affichage de la barre, ou pendant qu'elle est masquée (voir sidebarFeed).
+  const { state, icons } = useSidebarFeed();
   const [status, setStatus] = useState('');
   useLang();
   const windowDrag = useWindowDrag();
 
-  useEffect(() => {
-    const off = onState(
-      next => {
-        setState(next);
-        setIcons(prev => {
-          const keep = new Set(next.tabs.map(tab => tab.id));
-          let stale = false;
-          for (const id of Object.keys(prev)) {
-            if (!keep.has(id)) {
-              stale = true;
-              break;
-            }
-          }
-          if (!stale) return prev;
-          const cleaned: Icons = {};
-          for (const id of Object.keys(prev)) {
-            if (keep.has(id)) cleaned[id] = prev[id];
-          }
-          return cleaned;
-        });
-      },
-      e => {
-        if (e.event === 'favicon' && e.id) setIcons(all => ({ ...all, [e.id!]: e.data }));
-        if (e.event === 'status') setStatus(e.text ?? '');
-      },
-    );
-    return off;
-  }, []);
+  useEffect(() => onState(() => {}, e => { if (e.event === 'status') setStatus(e.text ?? ''); }), []);
 
   const activeTab = state?.tabs.find(tab => tab.id === state.activeId);
   useSidebarDrag();

@@ -32,7 +32,7 @@ public sealed partial class PageHost
             if (Core(id) != core || _navigation.GetValueOrDefault(id) != navigation) return;
             var tab = TabOf(id, core);
             Remove(id, preserveProfile: true);
-            await AddGuardedAsync(tab);
+            await AddGuardedAsync(tab, recoverFavicon: true);
             ApplyLayout(_layout.Primary, _layout.Secondary, _layout.Ratio);
             RuntimeChanged?.Invoke();
         }

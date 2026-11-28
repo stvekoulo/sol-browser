@@ -4,11 +4,13 @@ using System.Text.Json;
 namespace Browser.Core;
 
 public sealed partial class VideoDownload(string url, string referer, string title, string directory, string toolsRoot,
-    IReadOnlyList<VideoCookie> cookies, int height = 0, bool direct = false, string? audioUrl = null, bool adaptQuality = false, string? output = null) : IBackgroundDownload
+    IReadOnlyList<VideoCookie> cookies, int height = 0, bool direct = false, string? audioUrl = null, bool adaptQuality = false, string? output = null,
+    string? fallbackPage = null) : IBackgroundDownload
 {
     private readonly object _gate = new();
     private string _url = url;
     private readonly string _referer = referer;
+    private readonly string? _fallbackPage = fallbackPage;
     private readonly string _title = title;
     private readonly string _directory = directory;
     private readonly string _toolsRoot = toolsRoot;
@@ -16,7 +18,7 @@ public sealed partial class VideoDownload(string url, string referer, string tit
     private readonly int _height = height;
     private bool _direct = direct;
     private readonly string? _audioUrl = audioUrl;
-    private readonly bool _adaptQuality = adaptQuality;
+    private bool _adaptQuality = adaptQuality;
     private readonly string? _output = output;
     private readonly string _key = Guid.NewGuid().ToString("N")[..10];
     private CancellationTokenSource? _cancel;
@@ -127,8 +129,17 @@ public sealed partial class VideoDownload(string url, string referer, string tit
             if (_direct)
             {
                 try { await DownloadDirectAsync(ct); return; }
-                catch (System.Net.Http.HttpRequestException) when (Uri.TryCreate(_url, UriKind.Absolute, out var u) && u.Host.EndsWith(".googlevideo.com", StringComparison.OrdinalIgnoreCase))
-                { RemovePartialFiles(); _url = _referer; _direct = false; }
+                catch (Exception error) when (CanResolveAgain(error))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    RemovePartialFiles();
+                    _url = _fallbackPage!;
+                    _direct = false;
+                    _adaptQuality = true;
+                    BytesReceived = TotalBytesToReceive = 0;
+                    Phase = "engine.downloader";
+                    Changed?.Invoke();
+                }
             }
             var tools = await VideoEngine.PrepareAsync(_toolsRoot, p => { Phase = p; Changed?.Invoke(); }, ct);
             ct.ThrowIfCancellationRequested();
@@ -139,7 +150,7 @@ public sealed partial class VideoDownload(string url, string referer, string tit
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                 StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8, WorkingDirectory = _directory };
             var args = start.ArgumentList;
-            foreach (var a in new[] { "--ignore-config", "--no-plugin-dirs", "--no-playlist", "--no-color", "--encoding", "utf-8", "--newline", "--windows-filenames",
+            foreach (var a in new[] { "--ignore-config", "--no-plugin-dirs", "--no-playlist", "--playlist-items", "1", "--no-color", "--encoding", "utf-8", "--newline", "--windows-filenames",
                 "--no-overwrites", "--continue", "--concurrent-fragments", "8", "--socket-timeout", "30", "--retries", "3", "--fragment-retries", "3",
                 "--progress", "--progress-template", "download:SOL_PROGRESS:%(progress)j", "--print", "after_move:SOL_FILE:%(filepath)j",
                 "--no-simulate", "--output", prefix + ".%(ext)s", "--format", VideoAudioFormat.IsAudio(_output) ? VideoAudioFormat.Selector : VideoQualitySelection.Selector(_adaptQuality ? 0 : _height, tools.Ffmpeg is not null),

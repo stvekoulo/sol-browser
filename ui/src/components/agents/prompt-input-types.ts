@@ -19,6 +19,7 @@ export interface PromptInputProps extends Omit<
   defaultModel?: string;
   onModelChange?: (model: string) => void;
   onSubmit?: (value: string, model?: string) => void | Promise<void>;
+  allowEmpty?: boolean;
   loading?: boolean;
   onStop?: () => void;
   minRows?: number;

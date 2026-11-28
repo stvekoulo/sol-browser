@@ -55,6 +55,7 @@ public sealed class Settings
     public bool BlurEnabled { get; set; } = true;
     public bool HideScrollbars { get; set; } = true;
     public bool FloatingDownloads { get; set; } = true;
+    public bool DownloadDockExpanded { get; set; } = true;
     public bool VideoDownloads { get; set; } = true;
     private int _videoQuality;
     public int VideoQuality { get => _videoQuality; set => _videoQuality = VideoQualitySelection.Preferences.Contains(value) ? value : 0; }

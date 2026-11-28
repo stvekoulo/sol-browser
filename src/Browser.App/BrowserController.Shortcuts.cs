@@ -116,29 +116,29 @@ public sealed partial class BrowserController
         else (shortcut.Name, shortcut.NameLocked) = (typed, true);
 
         SaveShortcuts();
-        if (shortcut.Icon is null) _ = FetchShortcutIconAsync(shortcut);
+        if (string.IsNullOrEmpty(shortcut.Icon)) RestoreShortcutIcon(shortcut);
     }
 
-    // Un onglet vient d'afficher l'icône de son site : le raccourci de ce site la prend (c'est la plus fidèle).
-    private void LearnShortcutIcon(string tabId, string? data)
+    private void ApplySiteIconToShortcuts(string domain, string icon)
     {
-        if (_pages.IsPrivate(tabId)) return;
-        if (data is null || data.Length > MaxShortcutIcon * 2) return;
-        if (ShortcutFor(_tabs.Tabs.FirstOrDefault(t => t.Id == tabId)?.Url) is not { } shortcut || shortcut.Icon == data) return;
-        shortcut.Icon = data;
-        SaveShortcuts();
+        if (AppPaths.Private || icon.Length > MaxShortcutIcon * 2) return;
+        var changed = false;
+        foreach (var shortcut in _settings.Shortcuts.Where(s => SiteShortcut.DomainOf(s.Url) == domain && s.Icon != icon))
+        {
+            shortcut.Icon = icon;
+            changed = true;
+        }
+        if (changed) SaveShortcuts();
     }
 
     private const int MaxShortcutIcon = 100_000; // octets
 
-    // Préférer les icônes déclarées par le site aux petites icônes historiques.
-    private async Task FetchShortcutIconAsync(SiteShortcut shortcut)
+    private void RestoreShortcutIcon(SiteShortcut shortcut)
     {
         var url = shortcut.Url;
-        var icon = KnownSiteIcon(url) ?? (await FetchSiteIconAsync(url))?.Data;
-        if (icon is null || shortcut.Icon is not null || !_settings.Shortcuts.Contains(shortcut) || shortcut.Url != url) return;
-        shortcut.Icon = icon;
-        SaveShortcuts();
+        var domain = SiteShortcut.DomainOf(url);
+        if ((KnownSiteIcon(url) ?? TabSiteIcon(domain)) is { } icon) ApplySiteIconToShortcuts(domain, icon);
+        else FetchStartIcon(url, recoverMissing: true);
     }
 
     private static async Task<SiteIcon?> FetchSiteIconAsync(string url)
@@ -147,13 +147,14 @@ public sealed partial class BrowserController
         var candidates = new List<(Uri Url, int Size)>();
         try
         {
-            using var page = await Http.GetAsync(site, HttpCompletionOption.ResponseHeadersRead);
+            using var deadline = new CancellationTokenSource(Http.Timeout);
+            using var page = await Http.GetAsync(site, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
             if (page.IsSuccessStatusCode && page.Content.Headers.ContentType?.MediaType == "text/html")
             {
-                using var stream = await page.Content.ReadAsStreamAsync();
+                using var stream = await page.Content.ReadAsStreamAsync(deadline.Token);
                 using var reader = new StreamReader(stream);
                 var buffer = new char[131072];
-                var count = await reader.ReadBlockAsync(buffer, 0, buffer.Length);
+                var count = await reader.ReadBlockAsync(buffer.AsMemory(), deadline.Token);
                 var html = new string(buffer, 0, count);
                 foreach (System.Text.RegularExpressions.Match link in System.Text.RegularExpressions.Regex.Matches(html, @"<link\b[^>]*>", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 {
@@ -169,7 +170,7 @@ public sealed partial class BrowserController
                 }
             }
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException) { }
         var urls = candidates.OrderByDescending(c => c.Size).Select(c => c.Url).Concat(new[] { new Uri(site, "/apple-touch-icon.png"), new Uri(site, "/favicon.ico") }).Distinct().Take(6);
         foreach (var iconUrl in urls)
         try

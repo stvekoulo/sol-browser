@@ -33,7 +33,9 @@ public sealed partial class BrowserController
         {
             // Ajouter l'espace aux onglets existants protège les formulaires et téléchargements en cours.
             HidePopup(); _pages.ComparisonDevices = snapshot.ComparisonDevices.Where(n => Device.Find(n) is not null).ToArray();
-            RestoreSession(snapshot.Session, true); Refresh();
+            RestoreSession(snapshot.Session, true);
+            RestoreMissingTabIcons();
+            Refresh();
         }
         return true;
     }

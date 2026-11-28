@@ -34,6 +34,13 @@ try{
   const evidence=resolve('bin/appearance-review');
   await mkdir(evidence,{recursive:true});
   const save=async name=>writeFile(resolve(evidence,name),Buffer.from((await dock.call('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  await host.wait(async()=>await expanded()&&await dock.evaluate('document.querySelectorAll(".download-card").length===4'),'four downloads open in normal mode by default');
+  await dock.evaluate('window.dispatchEvent(new Event("blur"))');
+  await delay(350);
+  assert(await expanded(),'leaving the dock keeps its normal mode');
+  await clickFooter();
+  await host.wait(async()=>!(await expanded()),'user reduces the dock');
+  await delay(350);
   await host.wait(()=>dock.evaluate('document.querySelector(".sol-download-stack-footer")?.textContent.includes("4 téléchargements en cours")'),'four active downloads are summarized');
   assert.equal(await dock.evaluate('document.querySelectorAll(".download-card").length'),0,'collapsed dock has no download cards');
   await save('downloads-compact.png');

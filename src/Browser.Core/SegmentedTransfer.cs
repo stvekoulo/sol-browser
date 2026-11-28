@@ -11,15 +11,16 @@ public sealed record TransferResult(long Bytes, string MediaType, bool Parallel)
 
 /// <summary>
 /// Téléchargement à plusieurs connexions, comme IDM : le fichier est découpé en plages demandées en parallèle, chacune sur
-/// sa propre connexion HTTP/1.1, et écrites directement à leur place. Beaucoup de serveurs limitent le débit par
-/// connexion : huit connexions en obtiennent jusqu'à huit fois plus. Une pause garde le plan à côté du fichier
+/// sa propre connexion HTTP/1.1, et écrites directement à leur place. Le nombre de connexions augmente avec la taille
+/// du fichier, jusqu'à seize. Une pause garde le plan à côté du fichier
 /// (« .sol-plan ») pour reprendre là où chaque plage s'était arrêtée. Un serveur qui refuse les plages, ou un fichier de
 /// moins de 4 Mo, passe par une seule connexion.
 /// </summary>
 public static class SegmentedTransfer
 {
-    public const int Connections = 8;
+    public const int Connections = 16;
     public const long MinSplit = 4L << 20;
+    private const long InitialRangeSize = 2L << 20;
     private const long MinSteal = 1L << 20;
     private const int Buffer = 256 << 10;
 
@@ -51,6 +52,7 @@ public static class SegmentedTransfer
     public static async Task<TransferResult> RunAsync(HttpClient http, Func<HttpRequestMessage> request, string path, Action<long, long> progress,
         CancellationToken ct, Func<string, bool>? accept = null, Action<int>? connections = null, int parts = Connections)
     {
+        parts = Math.Clamp(parts, 1, Connections);
         var saved = File.Exists(path) && File.Exists(PlanPath(path)) ? SegmentPlan.FromJson(await File.ReadAllTextAsync(PlanPath(path), ct)) : null;
         if (saved?.Validator is null || new FileInfo(path).Length != saved.Total) saved = null;
         try { return await RunOnceAsync(http, request, path, progress, ct, accept, connections, parts, saved); }
@@ -75,13 +77,14 @@ public static class SegmentedTransfer
                 probe.Headers.Range = new RangeHeaderValue(0, null);
                 first = await SendAsync(http, probe, ct);
                 mediaType = first.Content.Headers.ContentType?.MediaType ?? "";
-                if (accept is not null && !accept(mediaType)) throw new IOException("Unexpected content");
+                if (accept is not null && !accept(mediaType)) throw new InvalidDataException("Unexpected content");
                 var total = first.Content.Headers.ContentRange?.Length ?? 0;
                 if (first.StatusCode != HttpStatusCode.PartialContent || first.Content.Headers.ContentRange?.From != 0 || total < MinSplit)
                 {
                     var single = first; first = null;
                     return await SingleAsync(http, request, single, path, progress, mediaType, accept, ct);
                 }
+                parts = (int)Math.Min(parts, total / InitialRangeSize);
                 plan = SegmentPlan.Split(total, parts, Validator(first));
                 File.Delete(PlanPath(path));
                 await using (var create = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read)) create.SetLength(total);
@@ -176,6 +179,7 @@ public static class SegmentedTransfer
                     await using var input = await response.Content.ReadAsStreamAsync(ct);
                     while (true)
                     {
+                        lock (plan) if (segment.Remaining == 0) return;
                         var read = await input.ReadAsync(buffer.AsMemory(0, Buffer), ct);
                         if (read == 0) break;
                         (long Offset, int Count) slot;
@@ -217,7 +221,7 @@ public static class SegmentedTransfer
             plain.Headers.Range = null;
             response = await SendAsync(http, plain, ct);
             mediaType = response.Content.Headers.ContentType?.MediaType ?? mediaType;
-            if (accept is not null && !accept(mediaType)) { response.Dispose(); throw new IOException("Unexpected content"); }
+            if (accept is not null && !accept(mediaType)) { response.Dispose(); throw new InvalidDataException("Unexpected content"); }
         }
         using (response)
         {
@@ -234,7 +238,7 @@ public static class SegmentedTransfer
                     await output.WriteAsync(rented.AsMemory(0, read), ct); received += read;
                     if (clock.ElapsedMilliseconds >= 120) { progress(received, total); clock.Restart(); }
                 }
-                if (total > 0 && received != total) throw new IOException("Truncated transfer");
+                if (total > 0 && received != total) throw new InvalidDataException("Truncated transfer");
                 progress(received, total);
                 return new TransferResult(received, mediaType, false);
             }

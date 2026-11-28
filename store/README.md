@@ -11,6 +11,10 @@ Produit réservé le 23 octobre 2026 : **Sol Navigateur**, ID Store `9PFVX21MMSB
 
 Les propriétés et les descriptions française et anglaise sont enregistrées : Productivité, données personnelles, texte de confidentialité, IA générative et assistance `contact@stevencrdkoulo.space`.
 
+## Notes de mise à jour
+
+À chaque soumission, remplacer le texte du champ « Nouveautés de cette version » dans les fiches française et anglaise par les changements apportés depuis la version précédente. Vérifier le texte enregistré dans les deux fiches avant de lancer la certification.
+
 ## Construction
 
 Le logo et les variantes d’icônes du paquet sont générés depuis [l’export Windows de l’identité Sol](../brand/README.md).

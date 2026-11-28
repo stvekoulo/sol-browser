@@ -6,7 +6,7 @@ import {readFile,readdir,stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {sidebarHost} from './sidebar-check-host.mjs';
 
-const big=randomBytes(48<<20), plain=randomBytes(6<<20);
+const big=randomBytes(128<<20), plain=randomBytes(6<<20);
 let active=0,peak=0,ranged=0;
 const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/Sol.exe',{downloads:true,serve(req,res){
   const file=req.url==='/files/parallel.bin'?big:req.url==='/files/plain.bin'?plain:null;
@@ -19,7 +19,8 @@ const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/n
     ...(match?{'Content-Range':`bytes ${from}-${to}/${file.length}`}:{}),'Content-Disposition':`attachment; filename="${req.url.split('/').pop()}"`});
   // Débit limité par connexion, comme beaucoup de serveurs : c'est ce que le parallélisme contourne.
   active++;peak=Math.max(peak,active);
-  let offset=from;const timer=setInterval(()=>{if(offset>to){clearInterval(timer);res.end();return;}const end=Math.min(to+1,offset+(32<<10));res.write(file.subarray(offset,end));offset=end;},20);
+  const chunk=ranges?256<<10:32<<10;
+  let offset=from;const timer=setInterval(()=>{if(offset>to){clearInterval(timer);res.end();return;}const end=Math.min(to+1,offset+chunk);res.write(file.subarray(offset,end));offset=end;},ranges?62:20);
   res.on('close',()=>{clearInterval(timer);active--;});
   return true;
 }});
@@ -45,13 +46,12 @@ try{
   await host.wait(()=>arrived('parallel.bin',big.length),'parallel download finished',90000);
   const seconds=(Date.now()-started)/1000;
   assert(await same('parallel.bin',big),'parallel file is byte for byte identical');
-  assert(peak>=4,`expected parallel connections, saw ${peak}`);
-  assert(ranged>=4,`expected range requests, saw ${ranged}`);
+  assert(peak>=12,`expected parallel connections, saw ${peak}`);
+  assert(ranged>=12,`expected range requests, saw ${ranged}`);
   assert(!(await readdir(downloads)).some(n=>n.endsWith('.part')||n.endsWith('.sol-plan')),'no leftover part files');
-  // Une connexion seule plafonne ici à 1,6 Mo/s : 48 Mo lui prendraient environ 30 s.
-  const single=big.length/(1.6*1024*1024);
-  assert(seconds<single/3,`parallel download took ${seconds.toFixed(1)} s, a single connection needs ~${single.toFixed(0)} s`);
-  console.log(`ok - 48 Mo en ${seconds.toFixed(1)} s sur ${peak} connexions, contre ~${single.toFixed(0)} s sur une seule (${(big.length/1048576/seconds).toFixed(1)} Mo/s)`);
+  const speed=big.length/1e6/seconds;
+  console.log(`ok - ${(big.length/1e6).toFixed(1)} Mo en ${seconds.toFixed(2)} s sur ${peak} connexions (${speed.toFixed(1)} Mo/s)`);
+  assert(speed>=30,`parallel download reached ${speed.toFixed(1)} MB/s`);
 
   peak=0;
   await page.evaluate(`void window.open(${JSON.stringify(host.origin+'/files/plain.bin')})`);

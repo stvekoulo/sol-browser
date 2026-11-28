@@ -101,15 +101,30 @@ public sealed partial class PageHost
         }
     }
 
+    private async Task RecoverReloadedFaviconAsync(string id, CoreWebView2 core, ulong navigation)
+    {
+        try
+        {
+            var source = core.Source;
+            // Un rechargement peut conserver la même URI d'icône et ne pas émettre FaviconChanged.
+            await PublishFaviconAsync(id, core);
+            if (Core(id) == core && _navigation.GetValueOrDefault(id) == navigation && core.Source == source && !_errorUrl.ContainsKey(id))
+                FaviconRecoveryRequested?.Invoke(id);
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException) { }
+    }
+
     private async Task PublishFaviconAsync(string id, CoreWebView2 core)
     {
         try
         {
             var source = core.Source;
             var uri = core.FaviconUri;
+            var navigation = _navigation.GetValueOrDefault(id);
             if (string.IsNullOrEmpty(uri) || _errorUrl.ContainsKey(id)) return;
             var icon = await ReadFaviconAsync(core);
-            if (icon is not null && Core(id) == core && core.Source == source && core.FaviconUri == uri && !_errorUrl.ContainsKey(id))
+            if (icon is not null && Core(id) == core && _navigation.GetValueOrDefault(id) == navigation
+                && core.Source == source && core.FaviconUri == uri && !_errorUrl.ContainsKey(id))
                 FaviconChanged?.Invoke(id, icon);
         }
         catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException) { }

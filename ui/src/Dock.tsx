@@ -12,25 +12,20 @@ import { t, useLang } from './i18n';
 export default function Dock() {
   const [items, setItems] = useState<Download[]>([]);
   const [update, setUpdate] = useState<Update | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const root = useRef<HTMLDivElement>(null);
   useLang();
 
   useLayoutEffect(() => {
     const off = onMessage(data => {
-      const content = data as { items?: Download[]; update?: Update | null };
+      const content = data as { items?: Download[]; update?: Update | null; expanded?: boolean };
       if (content.items === undefined && content.update === undefined) return;
       setItems(content.items ?? []);
       setUpdate(content.update ?? null);
-      if (!content.items?.length) setExpanded(false);
+      if (typeof content.expanded === 'boolean') setExpanded(content.expanded);
     });
-    const blur = () => setExpanded(false);
-    window.addEventListener('blur', blur);
     send({ type: 'dock.ready' });
-    return () => {
-      off();
-      window.removeEventListener('blur', blur);
-    };
+    return off;
   }, []);
 
   useLayoutEffect(() => {
@@ -76,7 +71,8 @@ export default function Dock() {
       {!!items.length && (
         <NotificationStack
           expanded={expanded}
-          onExpandedChange={setExpanded}
+          onExpandedChange={value => send({ type: 'dock.mode', index: value ? 1 : 0 })}
+          manualExpansion
           maxVisible={0}
           ariaLabel={t('Téléchargements', 'Downloads')}
           className="sol-download-stack dock-downloads"

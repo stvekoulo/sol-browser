@@ -80,7 +80,7 @@ public sealed partial class BrowserController
         try
         {
             var urls = _db.Bookmarks(MaxStartFavorites).Select(b => b.Url).Where(IsWeb).DistinctBy(SiteShortcut.DomainOf).ToArray();
-            var fetches = urls.Select(FetchStartIconAsync).ToArray();
+            var fetches = urls.Select(url => FetchStartIconAsync(url)).ToArray();
             PostStartPages(_tabs.Tabs.Where(t => t.Url == Settings.DefaultHomePage && !_pages.IsAsleep(t.Id)).ToList());
             await Task.WhenAll(fetches);
         }
@@ -122,6 +122,7 @@ public sealed partial class BrowserController
     {
         if (_closingWindow || _restoringSession) return;
         ProtectPrivateAi();
+        PublishChatContext();
         var activeProfile = EngineProfile?.ProfileName;
         if (_pinProfileName != activeProfile)
         {

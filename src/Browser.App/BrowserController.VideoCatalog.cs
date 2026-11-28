@@ -26,8 +26,9 @@ public sealed partial class BrowserController
         if (_tabs.ActiveId == id && _pages.VideoVariantsOf(id).Count == 0 && _pages.VideosOf(id).Count > 0 && !_videoDiscovery.ContainsKey(id)
             && _videoDiscoveryDone.GetValueOrDefault(id) != _pages.CoreOf(id)?.Source)
             _ = DiscoverVideoAsync(id);
-        if (_videoPicker is { } picker && picker.Id == id && _pages.CoreOf(id)?.Source == picker.Url && _popup.IsOpen)
-            if (_videoCollection is null) PublishVideoCatalog(id, false);
+        if (_videoPicker is { } picker && picker.Id == id && _pages.CoreOf(id)?.Source == picker.Url && _popup.IsOpen
+            && _videoCollection is null && _videoProbeCancel is null && _videoQualities is null or { SourceId: "catalog" })
+            PublishVideoCatalog(id, false);
     }
 
     private async Task DiscoverVideoAsync(string id)

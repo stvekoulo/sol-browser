@@ -50,7 +50,8 @@ public sealed partial class BrowserController
                     RestoreSession();
                     _sessionReady = true;
                     ShortcutsChanged?.Invoke();
-                    foreach (var shortcut in _settings.Shortcuts.Where(s => s.Icon is null)) _ = FetchShortcutIconAsync(shortcut);
+                    foreach (var shortcut in _settings.Shortcuts.Where(s => string.IsNullOrEmpty(s.Icon))) RestoreShortcutIcon(shortcut);
+                    RestoreMissingTabIcons();
                     // Première ouverture de ce profil : l'accueil (pas dans une fenêtre privée, qui ne garde rien).
                     if (!_settings.Onboarded && !AppPaths.Private) _ = _welcome.ShowAsync();
                     // Lancé par Windows pour ouvrir un lien ou un fichier (PDF, page) ; puis les demandes des lancements suivants.

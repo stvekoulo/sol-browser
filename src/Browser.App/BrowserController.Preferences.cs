@@ -26,6 +26,7 @@ public sealed partial class BrowserController
         if (_dockShown || update is not null)
         {
             var content = System.Text.Json.Nodes.JsonNode.Parse(DownloadsJson(shown))!;
+            content["expanded"] = _settings.DownloadDockExpanded;
             content["update"] = update is null ? null : JsonSerializer.SerializeToNode(new { version = update.Version, percent = update.Percent, ready = update.Ready });
             _dock.Post(content.ToJsonString()); // l'encart répond par sa taille, ce qui l'affiche
         }
@@ -41,6 +42,14 @@ public sealed partial class BrowserController
             _downloadSummary = summary;
             Refresh();
         }
+    }
+
+    private void SetDownloadDockMode(bool expanded)
+    {
+        if (_settings.DownloadDockExpanded == expanded) return;
+        _settings.DownloadDockExpanded = expanded;
+        JsonFileStore.Save(AppPaths.Settings, _settings);
+        UpdateDock();
     }
 
     private string DownloadsJson(IEnumerable<(string Id, DownloadOperation Op, string TabId, bool IsPrivate)> downloads) => JsonSerializer.Serialize(new
