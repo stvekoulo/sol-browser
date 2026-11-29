@@ -42,6 +42,7 @@ try{
     return /\/s/.test(shown);
   },'dock shows the download speed',30000);
   assert(!/connexions|connections/.test(shown),'the dock does not mention connections');
+  await host.wait(async()=>(await readFile(resolve(host.profile,'debug.log'),'utf8')).includes('dock.shown'),'the native dock frame is visible',5000);
   console.log('ok - encart : '+shown.split('\n').find(l=>/\/s/.test(l)));
   await host.wait(()=>arrived('parallel.bin',big.length),'parallel download finished',90000);
   const seconds=(Date.now()-started)/1000;

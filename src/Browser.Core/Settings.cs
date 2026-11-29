@@ -54,6 +54,8 @@ public sealed class Settings
 
     public bool BlurEnabled { get; set; } = true;
     public bool HideScrollbars { get; set; } = true;
+    // Nouvelle clé : jusqu'à la 1.2.25, la croix de l'encart passait l'ancienne à « false » pour toujours.
+    [JsonPropertyName("FloatingDownloadsPanel")]
     public bool FloatingDownloads { get; set; } = true;
     public bool DownloadDockExpanded { get; set; } = true;
     public bool VideoDownloads { get; set; } = true;

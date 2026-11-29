@@ -25,6 +25,19 @@ public class JsonFileStoreTests : IDisposable
         Assert.True(JsonFileStore.Save(path, settings));
         Assert.False(JsonFileStore.Load<Settings>(path).FullScreen);
     }
+    [Fact]
+    public void Floating_downloads_return_once_and_can_still_be_disabled()
+    {
+        var path = File_("floating.json");
+        // Laissé par l'ancienne croix de l'encart : ignoré, l'encart revient.
+        File.WriteAllText(path, """{"FloatingDownloads":false}""");
+        var settings = JsonFileStore.Load<Settings>(path);
+        Assert.True(settings.FloatingDownloads);
+        settings.FloatingDownloads = false;
+        Assert.True(JsonFileStore.Save(path, settings));
+        Assert.False(JsonFileStore.Load<Settings>(path).FloatingDownloads);
+    }
+
     [Theory]
     [InlineData(1, 1, 0.92)]
     [InlineData(0.9, 0.9, 0.828)]

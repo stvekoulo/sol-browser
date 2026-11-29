@@ -133,7 +133,11 @@ try{
   await host.wait(()=>dock.evaluate('!document.querySelector(".download-stack-dock")'),'dock hidden by its own button');
   await cmd({type:'downloads.open',x:650,y:350});
   const menu=await host.connect('#popup');
-  await host.wait(()=>menu.evaluate('document.querySelector(".download-popup-display button")?.getAttribute("aria-pressed")==="false"'),'download panel offers restoration');
+  const pressed=value=>menu.evaluate(`document.querySelector(".download-popup-display button")?.getAttribute("aria-pressed")==="${value}"`);
+  await host.wait(()=>pressed(true),'closing the cards keeps the floating counter enabled');
+  // Désactiver puis réactiver ramène les cartes fermées.
+  await menu.evaluate('document.querySelector(".download-popup-display button").click()');
+  await host.wait(()=>pressed(false),'floating counter disabled from the panel');
   await menu.evaluate('document.querySelector(".download-popup-display button").click()');
   await host.wait(()=>dock.evaluate('!!document.querySelector(".sol-download-stack-footer")'),'restored from downloads panel');
   for(const name of names)completing.add('/stack/'+name);

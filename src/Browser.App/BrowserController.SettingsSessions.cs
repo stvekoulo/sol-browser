@@ -80,6 +80,7 @@ public sealed partial class BrowserController
             case "videoDownloads": _settings.VideoDownloads = on; break;
             case "floatingDownloads":
                 _settings.FloatingDownloads = on;
+                _dockDismissed.Clear(); // réactivé : les cartes fermées par la croix reviennent
                 JsonFileStore.Save(AppPaths.Settings, _settings);
                 UpdateDock();
                 if (_downloadsOpen) _popup.Post(DownloadsJson(_downloads));

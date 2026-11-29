@@ -25,6 +25,7 @@ public sealed class DockHost(Grid frame, WebView2 view, UiBridge bridge, Func<Ta
     public void Post(string json)
     {
         _last = json;
+        Watch();
         if (_started)
         {
             _rest.Wake();
@@ -63,7 +64,27 @@ public sealed class DockHost(Grid frame, WebView2 view, UiBridge bridge, Func<Ta
     /// <summary>L'encart vient de se charger : il reçoit le dernier contenu envoyé.</summary>
     public void Ready()
     {
+        _ready = true;
         if (_last is not null) bridge.Post(_last);
+    }
+
+    private bool _ready, _watching;
+
+    // Il arrive que la page de l'encart perde son canal vers Sol dès son premier chargement : elle n'annonce jamais
+    // « prêt » et l'encart reste invisible. Tant qu'un contenu attend, on la recharge.
+    private async void Watch()
+    {
+        if (_ready || _watching) return;
+        _watching = true;
+        for (var attempt = 0; attempt < 4 && !_ready && _last is not null; attempt++)
+        {
+            await Task.Delay(1500 * (attempt + 1)); // de plus en plus patient : un PC lent a le temps de charger
+            if (_ready || _last is null || view.CoreWebView2 is not { } core) continue;
+            DebugLog.Write("dock.reload");
+            try { core.Reload(); }
+            catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException) { break; }
+        }
+        _watching = false;
     }
 
     public void SetSize(double width, double height)

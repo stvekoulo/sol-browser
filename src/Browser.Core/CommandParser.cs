@@ -26,7 +26,7 @@ public static class CommandParser
         ["split.open"] = [], ["split.close"] = [], ["split.resize"] = ["ratio"], ["split.menu"] = ["x", "y"],
         ["bookmark.add"] = ["url", "title"], ["bookmark.remove"] = ["url"],
         ["suggest"] = ["id", "query", "x", "y", "width"], ["suggest.pick"] = ["index"], ["suggest.select"] = ["index"],
-        ["settings.open"] = ["x", "y"], ["settings.set"] = ["id", "index"], ["settings.text"] = ["id", "input"], ["dock.size"] = ["width", "height"], ["dock.ready"] = [], ["dock.mode"] = ["index"], ["notes.link"] = ["url"],
+        ["settings.open"] = ["x", "y"], ["settings.set"] = ["id", "index"], ["settings.text"] = ["id", "input"], ["dock.size"] = ["width", "height"], ["dock.ready"] = [], ["dock.mode"] = ["index"], ["dock.dismiss"] = [], ["notes.link"] = ["url"],
         ["menu.pick"] = ["index"], ["tab.menu"] = ["id", "x", "y"], ["capture.menu"] = [],
         ["library.open"] = ["x", "y"], ["history.open"] = ["x", "y"],
         ["library.search"] = ["query", "index"],

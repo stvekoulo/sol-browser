@@ -29,6 +29,24 @@ try{
     await host.wait(async()=>{const text=await log();return text.lastIndexOf('dock.hidden')>text.lastIndexOf('dock.shown');},'finished download frame hides',12000);
     assert.equal((await readFile(resolve(host.base,'downloads',name))).length,payload.length);
   }
+  // La croix ferme les cartes affichées, sans désactiver l'encart pour les téléchargements suivants.
+  const download=async name=>{
+    await page.evaluate(`document.querySelector('#download').href=${JSON.stringify(host.origin+'/download/'+name)}`);
+    const point=await page.evaluate("(()=>{const r=document.querySelector('#download').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+    for(const type of ['mouseMoved','mousePressed','mouseReleased'])await page.call('Input.dispatchMouseEvent',{type,...point,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})});
+  };
+  let count=await shown();
+  await download('closed.bin');
+  const closing=await host.connect('#dock');
+  await host.wait(async()=>await shown()>count&&await closing.evaluate("!!document.querySelector('.dock-hide-downloads')"),'dock with its close button');
+  await closing.evaluate("document.querySelector('.dock-hide-downloads').click()");
+  await host.wait(async()=>{const text=await log();return text.lastIndexOf('dock.hidden')>text.lastIndexOf('dock.shown');},'closing hides the dock at once',3000);
+  count=await shown();
+  await download('after-close.bin');
+  await host.wait(async()=>await shown()>count,'the next download shows the dock again after closing it',5000);
+  await host.wait(async()=>{const text=await log();return text.lastIndexOf('dock.hidden')>text.lastIndexOf('dock.shown');},'finished download frame hides',12000);
+  console.log('ok - croix : le panneau se ferme, puis revient au téléchargement suivant');
+
   const before=await shown();
   const command=object=>ui.evaluate(`chrome.webview.postMessage(${JSON.stringify(JSON.stringify(object))})`);
   await command({type:'settings.set',id:'floatingDownloads',index:0});

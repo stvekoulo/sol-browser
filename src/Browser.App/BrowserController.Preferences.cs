@@ -9,7 +9,14 @@ namespace Browser.App;
 public sealed partial class BrowserController
 {
     private (int Count, int Active, bool Docked) _downloadSummary;
-    private readonly HashSet<string> _dockBatch = new();
+    private readonly HashSet<string> _dockBatch = new(), _dockDismissed = new();
+
+    // La croix ferme les cartes affichées ; le prochain téléchargement rouvre l'encart.
+    private void DismissDock()
+    {
+        _dockDismissed.UnionWith(_dockBatch);
+        UpdateDock();
+    }
 
     private void UpdateDock()
     {
@@ -19,7 +26,7 @@ public sealed partial class BrowserController
         // Le compteur conserve le total du lot jusqu'à ce que le dernier téléchargement quitte l'encart.
         if (recent.Count == 0) _dockBatch.Clear();
         else _dockBatch.UnionWith(recent.Select(d => d.Id));
-        var shown = _settings.FloatingDownloads ? _downloads.Where(d => _dockBatch.Contains(d.Id)).ToList() : [];
+        var shown = _settings.FloatingDownloads ? _downloads.Where(d => _dockBatch.Contains(d.Id) && !_dockDismissed.Contains(d.Id)).ToList() : [];
         _dockShown = shown.Count > 0;
         // Mise à jour de Sol en téléchargement ou prête : l'encart l'annonce, jusqu'à « Plus tard ».
         var update = _updateDismissed ? null : Program.Update;

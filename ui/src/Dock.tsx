@@ -85,9 +85,9 @@ export default function Dock() {
           expandedLabel={t('Réduire', 'Collapse')}
           footerAction={
             <Button variant="ghost" size="icon" className="dock-hide-downloads"
-              aria-label={t('Masquer le compteur flottant', 'Hide the floating counter')}
-              title={t('Masquer le compteur flottant', 'Hide the floating counter')}
-              onClick={() => send({ type: 'settings.set', id: 'floatingDownloads', index: 0 })}>
+              aria-label={t('Fermer', 'Close')}
+              title={t('Fermer', 'Close')}
+              onClick={() => send({ type: 'dock.dismiss' })}>
               <Icon name="close" size={14} />
             </Button>
           }
