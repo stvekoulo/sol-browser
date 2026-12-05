@@ -206,6 +206,7 @@ public sealed partial class BrowserController
             "search_notes" => ("search", T("Recherche dans les notes", "Searching notes"), A("query")),
             "read_note" => ("read", T("Lecture d’une note", "Reading a note"), ""),
             "create_note" => ("write", T("Création d’une note", "Creating a note"), A("title")),
+            "search_browser_data" => ("search", T("Recherche dans l’historique et les favoris", "Searching history and bookmarks"), A("query")),
             "list_tabs" => ("read", T("Lecture des onglets", "Reading tabs"), ""),
             "open_tabs" => ("run", T("Ouverture des onglets", "Opening tabs"), ""),
             "activate_tab" => ("run", T("Changement d’onglet", "Switching tabs"), A("id")),

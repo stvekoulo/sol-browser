@@ -23,6 +23,8 @@ public static class SolAiBrowserTools
         Tool("read_tab", "Read a non-private web tab by id. Waits for it to load. Activate a sleeping tab first.", new { id = Text }, "id"),
         Tool("browser_history", "Go back, forward or reload a tab by id. This may discard unsaved site changes, so Sol manages approval, including standing permission.", new { id = Text, action = new { type = "string", @enum = new[] { "back", "forward", "reload" } } }, "id", "action"),
         Tool("close_tabs", "Close tabs by id with approval managed by Sol. Like Sol's close button, grouped or pinned tabs may be suspended instead of removed. Never close tabs unless explicitly requested.", new { ids = Strings(1, 16) }, "ids"),
+        Tool("search_browser_data", "Search the user's own browsing history and bookmarks (favorites) by keyword, e.g. to find a page they visited or saved. Use 1 to 3 short keywords from a title or site name, not a sentence; retry with other keywords or an empty query (most recent) when nothing matches. Private windows are never recorded.",
+            new { query = Text, source = new { type = "string", @enum = new[] { "all", "history", "bookmarks" } } }, "query", "source"),
         Tool("reopen_tab", "Restore the most recently closed non-private tab, on the user's request.", new { }),
         Tool("zoom_tab", "Change a tab's page zoom: in, out, reset.", new { id = Text, direction = new { type = "string", @enum = new[] { "in", "out", "reset" } } }, "id", "direction"),
         Tool("group_tabs", "Group existing unpinned tabs under a title. Existing split pairs must stay together.", new { ids = Strings(1, 16), title = Text }, "ids", "title"),
@@ -35,13 +37,14 @@ public static class SolAiBrowserTools
     ];
     public static bool Handles(string name) => name is "list_tabs" or "open_tabs" or "activate_tab" or "read_tab"
         or "group_tabs" or "split_tabs" or "close_split" or "open_notes" or "prepare_workspace" or "browser_history"
-        or "close_tabs" or "reopen_tab" or "zoom_tab" or "find_tabs" or "duplicate_tabs" or "pin_tabs";
+        or "close_tabs" or "reopen_tab" or "zoom_tab" or "find_tabs" or "duplicate_tabs" or "pin_tabs" or "search_browser_data";
 
     public const string Rules = " For browser setup requests, use prepare_workspace to open resources, group them and optionally create a note in one call. "
         + "For other tab operations, list_tabs first and use the returned ids. Only change the browser when the user's request calls for it. "
         + "Before opening resources, find_tabs to reuse existing pages when appropriate. Group related resources and compare pages using read_tab and structured data. "
         + "You may open known service homepages or a search URL using the user's exact search query, but never invent article or video URLs. "
         + "When a particular resource is ambiguous, ask for its link or open a search; never claim a search result is the requested article. "
+        + "When the user looks for something they saw or saved earlier, use search_browser_data, then open or read the match. "
         + "Use read_tab before summarizing a resource. Opening a URL is not evidence you read it. "
         + "Sol currently supports two simultaneous panes, not three; explain this when the user requests more. "
         + "Report only operations whose tool result confirms success, and explain partial results and errors.";

@@ -74,6 +74,8 @@
   --light-close: #ff5f57;
   --light-minimize: #febc2e;
   --light-maximize: #28c840;
+  --light-inactive: #dcdcdc;
+  --light-inactive-ring: rgba(0, 0, 0, 0.12);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 160ms;
@@ -82,6 +84,8 @@
 /* Adaptation automatique lorsque la page active est sombre (ex: YouTube Dark, X, GitHub Dark) */
 :root[data-theme="dark"], [data-surface-theme="dark"] {
   color-scheme: dark;
+  --light-inactive: #3c3c3e;
+  --light-inactive-ring: rgba(255, 255, 255, 0.08);
   --chrome-bg: color-mix(in srgb, var(--chrome-tint) 66%, #000000 34%);
   --tint: color-mix(in srgb, var(--page-bg) 80%, var(--page-accent, var(--page-bg)) 20%);
   --chrome-tint: color-mix(in srgb, var(--page-bg) 80%, var(--chrome-accent, var(--page-bg)) 20%);
