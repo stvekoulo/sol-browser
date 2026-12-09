@@ -58,6 +58,7 @@ public sealed partial class BrowserController
                     ? JsonSerializer.Serialize(new { id = note.Id, title = note.Title, text = note.Text, tags = note.Tags, url = note.Url, updated = note.Updated })
                     : """{"ok":false,"error":"unknown note"}""",
                 "create_note" => CreateNoteTool(call),
+                "search_browser_data" => SearchBrowserDataTool(SolAiAgent.Argument(call.Arguments, "query").Trim(), SolAiAgent.Argument(call.Arguments, "source").Trim()),
                 _ when SolAiBrowserTools.Handles(call.Name) => await BrowserToolAsync(call, ct),
                 _ when SolAiDeveloperTools.Handles(call.Name) => await DeveloperToolAsync(call, targetId, ct),
                 _ => await PageToolAsync(targetId, call, ct),
