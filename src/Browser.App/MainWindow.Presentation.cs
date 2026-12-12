@@ -5,7 +5,7 @@ namespace Browser.App;
 
 public sealed partial class MainWindow
 {
-    private bool _chromePainted, _contentPainted, _layoutReady, _revealed;
+    private bool _chromePainted, _layoutReady, _revealed;
     private async Task StartInterfaceAsync()
     {
         try { await InitAsync(); }
@@ -17,16 +17,6 @@ public sealed partial class MainWindow
     }
     private void WirePresentation(UiBridge bridge, PageHost pages)
     {
-        var slowPageTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(5)};
-        slowPageTimer.Tick+=(_,_)=>
-        {
-            slowPageTimer.Stop();
-            // Une page distante lente ne doit pas bloquer les commandes du navigateur.
-            _contentPainted=true;
-            DebugLog.Write("startup.content.timeout");
-            RevealInterface();
-        };
-        Closed+=(_,_)=>slowPageTimer.Stop();
         bridge.LayoutRequested+=layout=>
         {
             if(_beforeFullScreen.HasValue)return;
@@ -41,19 +31,12 @@ public sealed partial class MainWindow
             _chromePainted=true;
             DebugLog.Write("startup.chrome.ready");
             RevealInterface();
-            if(!_revealed&&!_contentPainted)slowPageTimer.Start();
         };
-        pages.ContentPainted+=()=>
-        {
-            _contentPainted=true;
-            slowPageTimer.Stop();
-            DebugLog.Write("startup.content.ready");
-            RevealInterface();
-        };
+        pages.ContentPainted+=()=>DebugLog.Write("startup.content.ready");
     }
     private void RevealInterface()
     {
-        if(_revealed||!_chromePainted||!_contentPainted||!_layoutReady)return;
+        if(_revealed||!_chromePainted||!_layoutReady)return;
         _revealed=true;
         StartupShield.Visibility=Visibility.Collapsed;
         DebugLog.Write("startup.ready coordinated");

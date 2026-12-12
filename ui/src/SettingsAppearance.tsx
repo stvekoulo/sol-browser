@@ -1,3 +1,4 @@
+import { SettingTabs } from './SolTabs';
 import { Button } from '@/components/motion/button/base';
 import { RangeSlider } from '@/components/motion/range-slider';
 import { fontLabels, send } from './bridge';
@@ -47,29 +48,8 @@ export function SettingsAppearance({
 
       <div className="theme-row" hidden={hidden}>
         <span className="row-title">{t('Thème', 'Theme')}</span>
-        <div className="popup-segment" role="radiogroup" aria-label={t('Thème', 'Theme')}>
-          {[t('Par défaut', 'Default'), t('Clair', 'Light'), t('Sombre', 'Dark'), t('Système', 'System')].map((label, index) => (
-            <Button
-              variant="ghost"
-              size="sm"
-              pressScale={0.97}
-              key={label}
-              role="radio"
-              aria-checked={content.theme === index}
-              className={`popup-seg-btn${content.theme === index ? ' active' : ''}`}
-              title={
-                index === 0
-                  ? t("L'interface suit la page visitée", 'The interface follows the visited page')
-                  : index === 3
-                    ? t('Suit le réglage clair ou sombre de Windows', 'Follows the Windows light or dark setting')
-                    : undefined
-              }
-              onClick={() => send({ type: 'settings.set', id: 'theme', index })}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <SettingTabs id="theme" label={t('Thème', 'Theme')} index={content.theme}
+          options={[t('Par défaut', 'Default'), t('Clair', 'Light'), t('Sombre', 'Dark'), t('Système', 'System')]} hints={[t("L'interface suit la page visitée", 'The interface follows the visited page'), undefined, undefined, t('Suit le réglage clair ou sombre de Windows', 'Follows the Windows light or dark setting')]} />
       </div>
 
       <div className="theme-row" hidden={hidden}>

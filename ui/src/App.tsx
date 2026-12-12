@@ -1,3 +1,5 @@
+import { useChromeGlass } from './useChromeGlass';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { EyeTracker } from '@/components/bencho/EyeTracker';
 import {WindowControls,useWindowDrag} from './WindowControls';
 import { useEffect, useState } from 'react';
@@ -7,6 +9,7 @@ import AddressPill from './AddressPill';
 import { Icon, SidebarIcon } from './Icons';
 
 export default function App({sidebarOpen=true}:{sidebarOpen?:boolean}) {
+  const glass = useChromeGlass();
   const [state, setState] = useState<State | null>(null);
   useLang();
   const windowDrag=useWindowDrag();
@@ -28,6 +31,8 @@ export default function App({sidebarOpen=true}:{sidebarOpen?:boolean}) {
   const byId = (id: string | null) => state.tabs.find(t => t.id === id);
   const activeTab = byId(state.activeId);
   const { split } = state;
+
+  const surface = glass && <GlassLayer tint={0.74} blur={3.5} pull={false} swell={false} />;
   const panes = split.visible ? [byId(split.primaryId), byId(split.secondaryId)] : [activeTab];
 
   return (
@@ -35,7 +40,8 @@ export default function App({sidebarOpen=true}:{sidebarOpen?:boolean}) {
       <div className="topbar-left" {...windowDrag}>
         {!sidebarOpen&&<WindowControls maximized={state.maximized}/>}
 
-        <div className="pill-surface navigation-actions" role="group" aria-label={t('Navigation et panneau latéral', 'Navigation and sidebar')}>
+        <div data-glass-host={glass ? '' : undefined} className="pill-surface navigation-actions" role="group" aria-label={t('Navigation et panneau latéral', 'Navigation and sidebar')}>
+          {surface}
         <button
           className={`pill-surface sidebar-toggle${sidebarOpen ? ' active' : ''}`}
           aria-label={sidebarOpen ? t('Masquer les onglets', 'Hide tabs') : t('Afficher les onglets', 'Show tabs')}
@@ -80,7 +86,8 @@ export default function App({sidebarOpen=true}:{sidebarOpen?:boolean}) {
         ))}
       </div>
 
-      <div className="topbar-right pill-surface" {...windowDrag}>
+      <div data-glass-host={glass ? '' : undefined} className="topbar-right pill-surface" {...windowDrag}>
+        {surface}
         {activeTab && !isStartPage(activeTab.url) && activeTab.url !== 'https://start.sol/index.html#notes' && /^https?:\/\//.test(activeTab.url) &&
           <button data-action="translation.open" className={`pill-icon-btn${activeTab.translated ? ' translation-active' : ''}`} aria-label={t('Traduire la page', 'Translate page')} aria-pressed={!!activeTab.translated} title={activeTab.translated ? t('Traduction · voir l’original', 'Translation · view original') : t('Traduire la page', 'Translate page')}
             onClick={e => { const box = anchorBox(e.currentTarget); send({ type: 'translation.open', id: activeTab.id, x: box.right, y: box.bottom + 6 }); }}>

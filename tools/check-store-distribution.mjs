@@ -11,7 +11,7 @@ try {
   await command({type:'settings.open',x:500,y:58});
   const popup = await host.connect('#popup');
   await host.wait(() => popup.evaluate('!!document.querySelector(".settings-nav")'), 'settings ready');
-  await popup.evaluate(`[...document.querySelectorAll('.settings-nav [role=tab]')].at(-1).click()`);
+  await popup.evaluate(`[...document.querySelectorAll('.settings-nav [role=radio]')].at(-1).click()`);
   await host.wait(() => popup.evaluate('document.body.textContent.includes("Microsoft Store")'), 'Store update state');
   assert.equal(await popup.evaluate(`[...document.querySelectorAll('button')].some(b=>/^(Vérifier|Check)$/.test(b.textContent.trim()))`), false);
   await command({type:'update.check'});

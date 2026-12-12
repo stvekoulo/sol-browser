@@ -68,7 +68,7 @@ try{
   }
   assert(!(await readFile(resolve(host.profile,'cloud-session.bin'))).includes(Buffer.from(key)),'the saved key must be protected on disk');
   const evidence=resolve('bin/memory-evidence');await mkdir(evidence,{recursive:true});
-  await popup.evaluate(`document.querySelector('.settings-nav [data-tabs-value="data"]').click()`);
+  await popup.evaluate(`document.querySelector('.settings-nav [role=radio]:nth-of-type(4)').click()`);
   await host.wait(()=>popup.evaluate(`document.querySelector('.sol-cloud')?.hidden===false`),'backup settings are visible');
   await refreshCloud();
   await popup.evaluate(`document.querySelector('.sol-cloud').scrollIntoView({block:'start'})`);

@@ -76,7 +76,7 @@ try {
   await command({type:'chat.toggle'});
   await command({type:'settings.open',x:350,y:58});
   await host.wait(()=>popup.evaluate('!!document.querySelector(".settings-nav")'),'settings navigation');
-  await popup.evaluate('Array.from(document.querySelectorAll(".settings-nav [role=tab]")).at(-1).click()');
+  await popup.evaluate('Array.from(document.querySelectorAll(".settings-nav [role=radio]")).at(-1).click()');
   await host.wait(()=>popup.evaluate('!!document.querySelector(".ai-settings .ai-badge")'),'connected account settings');
   assert(await popup.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'account settings fit a small window');
   assert(await popup.evaluate('[...document.querySelectorAll(".ai-settings .row-actions button")].every(b=>b.getBoundingClientRect().right<=innerWidth+1)'),'account buttons fit');

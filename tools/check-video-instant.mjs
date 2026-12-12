@@ -3,7 +3,7 @@ import {readFile,writeFile,rm} from 'node:fs/promises';
 import {resolve,relative} from 'node:path';
 import {sidebarHost} from './sidebar-check-host.mjs';
 
-const bytes=Buffer.alloc(131072,37),times={};
+const bytes=await readFile(resolve('tests/Browser.Core.Tests/Fixtures/compatible-video.mp4')),times={};
 let downloadRequest=0;
 const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/Sol.exe',{
   downloads:true,serve(req,res){
@@ -45,7 +45,7 @@ async function open(path){
   return {id,view};
 }
 try{
-  ui=await host.launch();popup=await host.connect('#popup');
+  ui=await host.launch();await cmd({type:'settings.open',x:900,y:60});popup=await host.connect('#popup');await cmd({type:'popup.close'});
   await popup.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.popup==='videos')window.__video=e.data})`);
   await cmd({type:'settings.set',id:'videoQuality',index:1440});
   const player=await open('/instant');

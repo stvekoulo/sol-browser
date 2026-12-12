@@ -24,7 +24,7 @@ try {
   assert.equal(await chat.evaluate('performance.getEntriesByType("resource").some(r=>r.name.includes("/SolVoice-"))'),false,'voice chunk is not loaded');
   await command({type:'settings.open',x:500,y:58});const popup=await host.connect('#popup');
   await host.wait(()=>popup.evaluate('!!document.querySelector(".settings-nav")'),'settings');
-  await popup.evaluate('[...document.querySelectorAll(".settings-nav [role=tab]")].at(-1).click()');
+  await popup.evaluate('[...document.querySelectorAll(".settings-nav [role=radio]")].at(-1).click()');
   const toggle=`[...document.querySelectorAll('.ai-settings [role=switch]')].find(b=>/Toujours autoriser|Always allow/.test(b.textContent))`;
   await host.wait(()=>popup.evaluate(`!!(${toggle})`),'permission switch');
   assert.equal(await popup.evaluate(`(${toggle}).getAttribute('aria-checked')`),'false');await popup.evaluate(`(${toggle}).click()`);

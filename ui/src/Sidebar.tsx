@@ -48,31 +48,6 @@ const Sidebar = memo(function Sidebar() {
       <div className="sidebar-window-bar" {...windowDrag}>
         <WindowControls maximized={state.maximized} />
       </div>
-      {activeTab && (
-        <Button
-          variant="ghost"
-          size="sm"
-          pressScale={0.98}
-          whileHover={undefined}
-          className="sidebar-session"
-          data-action="session.menu"
-          disabled={!!activeTab.privateMode}
-          aria-label={t(`Session : ${activeTab.sessionName}`, `Session: ${activeTab.sessionName}`)}
-          aria-haspopup="dialog"
-          title={activeTab.sessionName}
-          data-custom-session={!!activeTab.sessionId}
-          onClick={e => {
-            const box = anchorBox(e.currentTarget);
-            send({ type: 'session.menu', id: activeTab.id, x: box.left, y: box.bottom + 6 });
-          }}
-        >
-          <span className="sidebar-session-symbol">
-            <Icon name={activeTab.privateMode ? 'private' : 'session'} size={15} />
-          </span>
-          <span className="sidebar-session-name">{activeTab.sessionName}</span>
-          {!activeTab.privateMode && <Icon d="M5 6.5l3 3 3-3" size={12} />}
-        </Button>
-      )}
       <SidebarPinned state={state} icons={icons} />
       <div className="sidebar-scroll" data-tab-count={tabs.length}>
         <SidebarTabs state={state} icons={icons} />

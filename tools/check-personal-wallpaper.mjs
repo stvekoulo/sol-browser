@@ -28,7 +28,7 @@ try {
   await command({type:'settings.set',id:'startWallpaper',index:1});
   await command({type:'settings.open',x:650,y:100});
   await host.wait(()=>popup.evaluate('!!document.querySelector(".settings-popup")'),'settings');
-  await popup.evaluate(`document.querySelector('[data-tabs-value="appearance"]').click()`);
+  await popup.evaluate(`document.querySelector('.settings-nav [role=radio]:nth-of-type(2)').click()`);
   await host.wait(()=>popup.evaluate(`[...document.querySelectorAll('button')].some(b=>/Choisir ma photo|Choose my photo/.test(b.textContent)&&b.offsetParent)`),'personal photo button');
   await popup.evaluate(`[...document.querySelectorAll('button')].find(b=>/Choisir ma photo|Choose my photo/.test(b.textContent)).click()`);
   console.log(JSON.stringify({stage:'PICK_IMAGE',input,profile:host.profile,base:host.base}));

@@ -11,7 +11,7 @@ export async function runSolAi(ctx) {
   await command({ type: 'settings.open', x: 900, y: 58 });
   const popup = await connect(await waitFor(async () => (await targets()).find(t => t.url.endsWith('#popup')), 'settings popup'));
   await waitFor(() => popup.evaluate('!!document.querySelector(".settings-nav")'), 'settings sections');
-  await popup.evaluate('Array.from(document.querySelectorAll(".settings-nav [role=tab]")).at(-1).click()');
+  await popup.evaluate('Array.from(document.querySelectorAll(".settings-nav [role=radio]")).at(-1).click()');
   await waitFor(
     () => popup.evaluate('Array.from(document.querySelectorAll("button")).some(b=>b.textContent==="Continuer avec ChatGPT" && b.getBoundingClientRect().height>0)'),
     'ChatGPT sign-in button',

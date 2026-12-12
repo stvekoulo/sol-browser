@@ -27,9 +27,9 @@ try{
   await host.wait(()=>popup.evaluate('document.querySelectorAll(".sol-command-surface [role=option]").length===1'),'accent-insensitive command search');
   await screenshot(popup,'command-palette');await press(popup,'Enter',13);
   await host.wait(()=>popup.evaluate('!!document.querySelector(".settings-popup")'),'command opens settings without second dismissal');
-  await popup.evaluate('document.querySelector(".settings-nav [data-tabs-value=general]").focus()');
+  await popup.evaluate('document.querySelector(".settings-nav [role=radio]:first-of-type").focus()');
   await press(popup,'ArrowRight',39);
-  await host.wait(()=>popup.evaluate('document.querySelector(".settings-nav [data-tabs-value=appearance]").getAttribute("aria-selected")==="true"'),'settings tabs keyboard');
+  await host.wait(()=>popup.evaluate('document.querySelector(".settings-nav [role=radio]:nth-of-type(2)").getAttribute("aria-checked")==="true"'),'settings tabs keyboard');
   await screenshot(popup,'settings-tabs');await cmd(sidebar,{type:'popup.close'});
   await cmd(sidebar,{type:'notes.manage'});page=await host.connect('https://start.sol/index.html#notes');
   await host.wait(()=>page.evaluate('!!document.querySelector(".notes-workspace")').catch(()=>false),'notes workspace');
@@ -56,7 +56,7 @@ try{
   await host.wait(()=>page.evaluate('window.__notes.items[0].tags.includes("atelier/web")'),'tag rename persisted');
   await page.evaluate('document.querySelector(".sol-note-actions button[aria-label=Épingler]").click()');
   await host.wait(()=>page.evaluate('window.__notes.items[0].pinned'),'note action preserved');
-  await page.evaluate('document.querySelector(".note-kind [data-tabs-value=task]").click()');
+  await page.evaluate('document.querySelector(".note-kind [role=radio]:last-of-type").click()');
   await host.wait(()=>page.evaluate('window.__notes.draft.kind==="task"'),'note kind tab');
   await cmd(sidebar,{type:'settings.set',id:'theme',index:2});await screenshot(page,'notes-workspace-dark');
   await page.call('Emulation.setDeviceMetricsOverride',{width:390,height:760,deviceScaleFactor:1,mobile:false});

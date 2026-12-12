@@ -27,9 +27,12 @@ for(const height of [720,1080]) {
 }
 run(['-f','lavfi','-i','testsrc2=size=1280x720:rate=12','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t','3','-c:v','mpeg4','-q:v','4','-c:a','aac',resolve(fixture,'direct.mp4')]);
 run(['-i',resolve(fixture,'direct.mp4'),'-map','0:v','-map','0:a','-c','copy','-f','dash','-seg_duration','1',resolve(fixture,'stream.mpd')]);
+run(['-f','lavfi','-i','testsrc2=size=640x360:rate=12','-f','lavfi','-i','sine=frequency=660:sample_rate=48000','-t','2','-c:v','libvpx-vp9','-b:v','400k','-c:a','libopus',resolve(fixture,'fan-source.webm')]);
+run(['-i',resolve(fixture,'fan-source.webm'),'-map','0:v:0','-c','copy',resolve(fixture,'split-video.webm')]);
+run(['-i',resolve(fixture,'fan-source.webm'),'-map','0:a:0','-c:a','aac',resolve(fixture,'split-audio.m4a')]);
 await writeFile(resolve(fixture,'master.m3u8'),'#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=1280x720\n720.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=1920x1080\n1080.m3u8\n');
 const files=new Map(await Promise.all((await readdir(fixture)).map(async name=>[name,await readFile(resolve(fixture,name))])));
-const mime=name=>({'.mp4':'video/mp4','.mpd':'application/dash+xml','.m3u8':'application/vnd.apple.mpegurl','.ts':'video/mp2t','.m4s':'video/mp4'}[extname(name)]??'application/octet-stream');
+const mime=name=>({'.mp4':'video/mp4','.webm':'video/webm','.mpd':'application/dash+xml','.m3u8':'application/vnd.apple.mpegurl','.ts':'video/mp2t','.m4s':'video/mp4'}[extname(name)]??'application/octet-stream');
 let slow=false, expired=false, staleRequests=0, pageReloads=0;
 const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/Sol.exe',{downloads:true,serve(req,res){
   const path=new URL(req.url,'http://fixture').pathname;
@@ -48,6 +51,13 @@ const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/n
     else {res.writeHead(200,{'Content-Type':'video/mp4'});res.end(files.get('direct.mp4'));}
     return true;
   }
+  if(path==='/split-tracks') {
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Set-Cookie':'sol_video_session=ok; HttpOnly; Path=/'});
+    res.end(`<title>Pistes séparées</title><script>window.ytInitialPlayerResponse={streamingData:{adaptiveFormats:[
+      {itag:243,url:location.origin+'/split-video.webm',height:360,mimeType:'video/webm'},
+      {itag:140,url:location.origin+'/split-audio.m4a',mimeType:'audio/mp4'}]}};</script>`);
+    return true;
+  }
   if(files.has(name)) {
     if(!(req.headers.cookie??'').includes('sol_video_session=ok')) {res.writeHead(403);res.end();return true;}
     const bytes=files.get(name),start=Number(/^bytes=(\d+)-/.exec(req.headers.range??'')?.[1]??0);
@@ -59,7 +69,7 @@ const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/n
   }
   if(['/video','/hls','/dash','/plain','/iframe','/action'].includes(path)) {
     const earlyAction=`<script>const send=chrome.webview.postMessage.bind(chrome.webview);
-      chrome.webview.postMessage=value=>{if(!value?.solVideo)send(value)};</script><video controls preload="none" src="/direct.mp4"></video>`;
+      chrome.webview.postMessage=value=>{if(!value?.solVideo)send(value)};</script><video controls preload="none" src="/fan-source.webm"></video>`;
     const body=path==='/action'?earlyAction:path==='/plain'?'<h1>Pas de vidéo</h1>':path==='/iframe'?'<iframe src="/video"></iframe>':path==='/video'?'<video controls src="/direct.mp4"></video>':`<video controls></video><script>fetch('${path==='/hls'?'/master.m3u8':'/stream.mpd'}')</script>`;
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Set-Cookie':'sol_video_session=ok; HttpOnly; SameSite=Lax; Path=/'});res.end(`<html><head><title>Vidéo de test Sol</title></head><body>${body}</body></html>`);return true;
   }
@@ -79,11 +89,13 @@ async function navigate(path) {
   page=await host.connect(url);
   await host.wait(()=>page.evaluate(`document.URL===${JSON.stringify(url)}&&document.readyState==="complete"`),'page ready');return id;
 }
-async function inspect(kind) {
+async function inspect(kind, alreadyOpen=false) {
   const id=(await state()).activeId;
-  await popup.evaluate('window.__video=null');
-  await cmd({type:'video.open',id});
-  await host.wait(()=>popup.evaluate('window.__video?.phase==="ready"||window.__video?.items?.length'),'cached qualities or sources');
+  if(!alreadyOpen) {
+    await popup.evaluate('window.__video=null');
+    await cmd({type:'video.open',id});
+  }
+  await host.wait(()=>popup.evaluate(`window.__video?.phase==='ready'||window.__video?.items?.some(item=>item.kind===${JSON.stringify(kind)})`),'cached qualities or the requested source');
   let view=await popup.evaluate('window.__video');
   let selectedSource=view.sourceId;
   if(view.phase!=='ready') {
@@ -100,8 +112,18 @@ async function inspect(kind) {
   return {id,source:{id:view.sourceId},view};
 }
 function probe(path) {
-  const p=spawnSync(ffprobe,['-v','error','-show_streams','-of','json',path],{windowsHide:true,encoding:'utf8'});
-  assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout).streams;
+  const p=spawnSync(ffprobe,['-v','error','-show_format','-show_streams','-of','json',path],{windowsHide:true,encoding:'utf8'});
+  assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout);
+}
+function assertCompatibleMp4(path,height) {
+  assert.equal(extname(path),'.mp4');
+  const {format,streams}=probe(path);
+  assert.match(format.format_name,/(^|,)mp4(,|$)/);
+  const video=streams.find(s=>s.codec_type==='video'),audio=streams.find(s=>s.codec_type==='audio');
+  assert.equal(video?.codec_name,'h264');assert.equal(video?.pix_fmt,'yuv420p');
+  if(height)assert.equal(video?.height,height);
+  assert.equal(audio?.codec_name,'aac');assert.equal(audio?.profile,'LC');
+  return streams;
 }
 try {
   // Le menu ne se charge qu'à sa première utilisation : l'ouvrir une fois pour pouvoir écouter ses messages.
@@ -119,12 +141,12 @@ try {
   await host.wait(async()=>(await latest()).some(d=>d.state==='Completed'),'HLS completed',60000);
   const hlsJob=(await latest()).find(d=>d.state==='Completed');
   const hlsFiles=await readdir(resolve(host.base,'downloads'));assert.equal(hlsFiles.length,1);
-  const hlsStreams=probe(resolve(host.base,'downloads',hlsFiles[0]));assert(hlsStreams.some(s=>s.height===720));assert(hlsStreams.some(s=>s.codec_type==='audio'));
+  const hlsStreams=assertCompatibleMp4(resolve(host.base,'downloads',hlsFiles[0]),720);
   await navigate('/dash');await host.wait(async()=>(await active()).videos>0,'DASH detection');
   const dash=await inspect('dash');await cmd({type:'video.download',id:dash.id,query:dash.source.id,index:dash.view.selected});
   await host.wait(async()=>(await latest()).some(d=>d.state==='Completed'&&d.id!==hlsJob.id),'DASH completed',60000);
   const dashFiles=(await readdir(resolve(host.base,'downloads'))).filter(p=>!hlsFiles.includes(p));assert.equal(dashFiles.length,1);
-  const dashStreams=probe(resolve(host.base,'downloads',dashFiles[0]));assert(dashStreams.some(s=>s.codec_type==='video'));assert(dashStreams.some(s=>s.codec_type==='audio'));
+  const dashStreams=assertCompatibleMp4(resolve(host.base,'downloads',dashFiles[0]),720);
   await navigate('/iframe');await host.wait(async()=>(await active()).videos>0,'iframe detection');
   await navigate('/action');
   await host.wait(()=>page.evaluate('!!document.querySelector("video")'),'action video is present');
@@ -144,6 +166,18 @@ try {
   await writeFile(resolve(host.base,'video-fan.png'),Buffer.from((await page.call('Page.captureScreenshot')).data,'base64'));
   for(const type of ['mouseMoved','mousePressed','mouseReleased'])await page.call('Input.dispatchMouseEvent',{type,...point,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})});
   await host.wait(()=>popup.evaluate('window.__video?.phase==="ready"||window.__video?.items.length>0'),'fan opens quality flow without earlier detection');
+  const fanVideo=await inspect('file',true);
+  const previousJobs=new Set((await latest()).map(d=>d.id));
+  await cmd({type:'video.download',id:fanVideo.id,query:fanVideo.source.id,index:fanVideo.view.selected});
+  await host.wait(async()=>(await latest()).find(d=>d.state==='Completed'&&!previousJobs.has(d.id)),'WebM through the fan becomes a completed MP4',60000);
+  const fromFan=(await readdir(resolve(host.base,'downloads'))).filter(name=>!hlsFiles.includes(name)&&!dashFiles.includes(name));
+  assert.equal(fromFan.length,1,'Only the final MP4 remains after conversion');
+  assertCompatibleMp4(resolve(host.base,'downloads',fromFan[0]),360);
+  await navigate('/split-tracks');await host.wait(async()=>(await active()).videos>0,'separate track detection');
+  const split=await inspect('file');assert.equal(split.source.id,'catalog');
+  await cmd({type:'video.download',id:split.id,query:split.source.id,index:360});
+  const splitJob=await host.wait(async()=>(await latest()).find(d=>d.state==='Completed'&&d.name.startsWith('Pistes séparées')),'separate WebM and M4A tracks saved as an MP4',60000);
+  assertCompatibleMp4(resolve(host.base,'downloads',splitJob.name),360);
   await cmd({type:'popup.close'});
   await navigate('/video');await host.wait(async()=>(await active()).videos>0,'direct detection');
   const direct=await inspect('file');slow=true;
@@ -166,10 +200,9 @@ try {
   expired=true;
   await cmd({type:'video.download',id:stale.id,query:stale.source.id,index:720});
   const recovered=await host.wait(async()=>(await readdir(resolve(host.base,'downloads')))
-    .find(name=>name.endsWith('.mp4')&&!alreadyDownloaded.includes(name)), 'expired media recovered from its original page',60000);
+    .find(name=>name.endsWith('.mp4')&&!name.endsWith('.encoding.mp4')&&!name.includes('.source.')&&!alreadyDownloaded.includes(name)), 'expired media recovered from its original page',60000);
   assert(staleRequests>=2&&pageReloads>=2,'the direct URL was tried and the exact watch page was requested again');
-  const recoveredStreams=probe(resolve(host.base,'downloads',recovered));
-  assert(recoveredStreams.some(s=>s.height===720)&&recoveredStreams.some(s=>s.codec_type==='audio'));
+  assertCompatibleMp4(resolve(host.base,'downloads',recovered),720);
   await navigate('/plain');await delay(600);assert.equal((await active()).videos,0);
   await navigate('/video');await host.wait(async()=>(await active()).videos>0,'video returns');
   await page.evaluate(`document.querySelector('video').dispatchEvent(new Event('encrypted',{bubbles:true}))`);

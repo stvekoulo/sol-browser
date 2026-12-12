@@ -34,9 +34,9 @@ public static partial class VideoEngine
         finally { EnsureGate.Release(); }
     }
 
-    public static async Task<string> PrepareAudioAsync(string root, Action<string> phase, CancellationToken ct)
+    public static async Task<string> PrepareFfmpegAsync(string root, Action<string> phase, CancellationToken ct)
     {
-        if (RuntimeInformation.OSArchitecture == Architecture.X86) throw new IOException("Audio encoding requires 64-bit Windows");
+        if (!AudioSupported) throw new IOException("Media conversion requires 64-bit Windows");
         await EnsureGate.WaitAsync(ct);
         try
         {

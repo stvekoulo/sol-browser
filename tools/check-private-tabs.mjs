@@ -36,7 +36,7 @@ try{
   const start=await host.connect('https://start.sol/index.html#start');
   await host.wait(()=>start.evaluate('document.body.textContent.includes("Navigation privée")').catch(()=>false),'private start page');
   await host.wait(()=>sidebar.evaluate('document.documentElement.dataset.private==="true"'),'private chrome colour');
-  assert.equal(await sidebar.evaluate('document.querySelector(".sidebar-session").disabled'),true,'private tabs cannot become named persistent sessions');
+  assert.equal(await sidebar.evaluate('!document.querySelector(".sidebar-session")'),true,'no sidebar session selector in private tabs');
   assert.equal(await sidebar.evaluate(`!!document.querySelector('[data-id="${first.id}"][data-private=true] .private-tab-mark')`),true,'private tab has a persistent visual marker');
   const firstPage=await navigate(first.id,'/private-secret-one');
   await cmd({type:'zoom.in'});await host.wait(()=>firstPage.evaluate('Math.abs(devicePixelRatio-1.05)<.001'),'native zoom works in private tabs');

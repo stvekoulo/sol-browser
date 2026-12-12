@@ -9,7 +9,7 @@ import { SettingsAppearance } from './SettingsAppearance';
 import { HomeField } from './SettingsFields';
 import { SettingsPopupList } from './SettingsSections';
 import SolSelect from './SolSelect';
-import SolTabs from './SolTabs';
+import SolTabs, { SettingTabs } from './SolTabs';
 import './settings-scale.css';
 
 function formatSpellingLanguage(code: string, lang: 'fr' | 'en'): string {
@@ -107,41 +107,16 @@ export default function SettingsPopup({
 
       <div className="theme-row" hidden={settingsSection !== 'general'}>
         <span className="row-title">{t('Langue', 'Language')}</span>
-        <div className="popup-segment" role="radiogroup" aria-label={t('Langue', 'Language')}>
-          {[t('Système', 'System'), 'Français', 'English'].map((label, index) => (
-            <Button
-              variant="ghost"
-              size="sm"
-              pressScale={0.97}
-              key={label}
-              role="radio"
-              aria-checked={content.language === index}
-              className={`popup-seg-btn${content.language === index ? ' active' : ''}`}
-              title={index === 0 ? t('Suit la langue de Windows ; en anglais si elle est absente', 'Follows the Windows language; English if it is not available') : undefined}
-              onClick={() => send({ type: 'settings.set', id: 'language', index })}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <SettingTabs id="language" label={t('Langue', 'Language')} index={content.language}
+          options={[t('Système', 'System'), 'Français', 'English']} hints={[t('Suit la langue de Windows ; en anglais si elle est absente', 'Follows the Windows language; English if it is not available')]} />
       </div>
 
       <div className="theme-row" hidden={settingsSection !== 'general'}>
         <span className="row-title">{t('Orthographe', 'Spelling')}</span>
-        <div className="popup-segment" role="radiogroup" aria-label={t('Orthographe', 'Spelling')}>
-          {[t('Désactivée', 'Off'), 'Français', 'English', t('Les deux', 'Both')].map((label, index) => (
-            <Button variant="ghost" size="sm" pressScale={0.97} key={label} role="radio" aria-checked={content.spelling === index} className={`popup-seg-btn${content.spelling === index ? ' active' : ''}`} onClick={() => send({ type: 'settings.set', id: 'spelling', index })}>
-              {label}
-            </Button>
-          ))}
-        </div>
-        <div className="popup-segment" role="radiogroup" aria-label={t('Grammaire en ligne', 'Online grammar')}>
-          {[t('Locale seulement', 'Local only'), t('Grammaire en ligne', 'Online grammar')].map((label, index) => (
-            <Button variant="ghost" size="sm" pressScale={0.97} key={label} role="radio" aria-checked={content.spellingOnline === (index === 1)} className={`popup-seg-btn${content.spellingOnline === (index === 1) ? ' active' : ''}`} onClick={() => send({ type: 'settings.set', id: 'spellingOnline', index })}>
-              {label}
-            </Button>
-          ))}
-        </div>
+        <SettingTabs id="spelling" label={t('Orthographe', 'Spelling')} index={content.spelling}
+          options={[t('Désactivée', 'Off'), 'Français', 'English', t('Les deux', 'Both')]} />
+        <SettingTabs id="spellingOnline" label={t('Grammaire en ligne', 'Online grammar')} index={Number(content.spellingOnline)}
+          options={[t('Locale seulement', 'Local only'), t('Grammaire en ligne', 'Online grammar')]} />
         {content.spellingOnline && (
           <p className="row-hint">
             {t(

@@ -19,7 +19,7 @@ public sealed partial class VideoDownload
             // A complete transfer is reusable if paused during engine setup or conversion.
             File.WriteAllText(source + ".complete", "");
         }
-        var encoder = await VideoEngine.PrepareAudioAsync(_toolsRoot, phase => { Phase = phase; Changed?.Invoke(); }, ct);
+        var encoder = await VideoEngine.PrepareFfmpegAsync(_toolsRoot, PublishEnginePhase, ct);
         await EncodeAudioAsync(encoder, source, ct);
         File.Delete(source + ".complete");
         CompleteOutput();

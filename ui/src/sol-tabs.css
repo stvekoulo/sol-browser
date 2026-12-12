@@ -1,0 +1,39 @@
+.sol-glass-tabs {
+  min-width:0; max-width:100%; overflow-x:auto; scrollbar-width:none;
+  flex-shrink:0; line-height:1.25; border-radius:999px;
+}
+.sol-glass-tabs .sol-glass-track {
+  /* Lens coordinates come from client rects. Keep the canvas in CSS pixels
+     and size its controls explicitly instead of applying body zoom twice. */
+  --unit:calc(1px * var(--ui-scale, 1));
+  zoom:calc(1 / var(--ui-scale, 1));
+  box-sizing:border-box; padding:calc(4 * var(--unit)); touch-action:pan-y;
+  display:flex; width:max-content; min-width:100%;
+  background:var(--bg-tab-hover); gap:2px;
+}
+.sol-glass-track [role=radio] {
+  flex:1 0 auto; color:var(--text-dim); background:none; border:0;
+  height:calc(28 * var(--unit)); gap:calc(6 * var(--unit));
+  padding:0 calc(10 * var(--unit)); font:500 calc(12 * var(--unit)) var(--font); cursor:pointer;
+}
+.sol-glass-track [role=radio]:is([aria-checked=true],:hover) { color:var(--text); }
+.sol-glass-track [role=radio]:active:not(:disabled) { transform:none; }
+.sol-glass-track [role=radio]:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.sol-glass-track [data-glass-highlight] { background:light-dark(white,#46474c); }
+.sol-glass-track [role=radio] > span:last-child { display:inline-flex; align-items:center; gap:5px; }
+.settings-nav.sol-glass-tabs { padding:0; }
+.settings-nav .sol-glass-track [role=radio] { padding:0 calc(7 * var(--unit)); }
+.theme-row .settings-choice { align-self:stretch; }
+.library-popup .sol-glass-tabs { margin-bottom:8px; }
+.sol-native-tabs .sol-glass-track::before {
+  content:""; position:absolute; left:0; top:calc(4 * var(--unit));
+  height:calc(28 * var(--unit)); width:var(--tab-width,0px);
+  transform:translateX(var(--tab-x,0px)); pointer-events:none;
+  border-radius:inherit;
+  background:linear-gradient(165deg, light-dark(#ffffffed,#64666bc9), light-dark(#ffffff93,#36373bba));
+  box-shadow:inset 0 1px 1px #ffffff99,inset 0 -1px 2px #ffffff38,0 1px 3px #0002;
+  transition:transform 180ms cubic-bezier(.2,.8,.2,1),width 180ms cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-reduced-motion:reduce) {
+  .sol-native-tabs .sol-glass-track::before { transition:none; }
+}

@@ -24,8 +24,8 @@ const key=async(label,key,virtual)=>{
   await popup.call('Input.dispatchKeyEvent',{type:'keyUp',key,code:key,windowsVirtualKeyCode:virtual});
 };
 const section=async name=>{
-  await popup.evaluate(`[...document.querySelectorAll('.settings-nav [role=tab]')].find(b=>b.textContent.includes(${JSON.stringify(name)})).click()`);
-  await host.wait(()=>popup.evaluate(`!![...document.querySelectorAll('.settings-nav [role=tab]')].find(b=>b.textContent.includes(${JSON.stringify(name)})&&b.getAttribute('aria-selected')==='true')`),'settings section');
+  await popup.evaluate(`[...document.querySelectorAll('.settings-nav [role=radio]')].find(b=>b.textContent.includes(${JSON.stringify(name)})).click()`);
+  await host.wait(()=>popup.evaluate(`!![...document.querySelectorAll('.settings-nav [role=radio]')].find(b=>b.textContent.includes(${JSON.stringify(name)})&&b.getAttribute('aria-checked')==='true')`),'settings section');
 };
 const open=async()=>{
   await cmd({type:'settings.open',x:980,y:65});popup=await host.connect('#popup');

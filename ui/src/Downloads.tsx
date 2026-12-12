@@ -41,6 +41,8 @@ function discreteStatus(d: Download): string | null {
       'engine.ffmpeg': t('Préparation de la conversion…', 'Preparing media conversion…'),
       merge: t('Assemblage des pistes…', 'Merging tracks…'),
       encode: t('Conversion de la piste audio…', 'Converting audio track…'),
+      encodeVideo: t('Conversion de la vidéo en MP4…', 'Converting video to MP4…'),
+      videoUnsupported: t('La conversion en MP4 nécessite Windows 64 bits', 'MP4 conversion requires 64-bit Windows'),
       audioMissing: t('Cette source ne contient pas de piste audio', 'This source contains no audio track'),
       audioUnsupported: t('La conversion audio nécessite Windows 64 bits', 'Audio conversion requires 64-bit Windows'),
       protected: t('Vidéo protégée : téléchargement indisponible', 'Protected video: download unavailable'),

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net.Http;
 
 namespace Browser.Core;
@@ -24,76 +23,48 @@ public sealed partial class VideoDownload
             TotalBytesToReceive = Interlocked.Read(ref totals[0]) + Interlocked.Read(ref totals[1]);
             Changed?.Invoke();
         }
-        // Les premiers octets n'attendent jamais l'installation de l'assembleur.
+        // Le transfert démarre tout de suite et les pistes restent réutilisables après une pause pendant la conversion.
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var mux = _audioUrl is null ? null : VideoEngine.PrepareAsync(_toolsRoot, _ => { }, linked.Token);
-        async Task<string> Transfer(string source, string path, int index)
+        async Task Transfer(string source, string path, int index)
         {
             try
             {
-                if (_audioUrl is not null && TryReuseCompletedTrack(path, out var savedLength, out var savedExt))
+                if (TryReuseCompletedTrack(path, out var savedLength))
                 {
                     Progress(index, savedLength, savedLength);
-                    return savedExt;
+                    return;
                 }
-                var ext = await TransferAsync(source, path, (bytes, total) => Progress(index, bytes, total), linked.Token);
-                if (_audioUrl is not null)
-                {
-                    var finalLength = new FileInfo(path).Length;
-                    Progress(index, finalLength, finalLength);
-                    await File.WriteAllTextAsync(path + ".done", $"{finalLength}\n{ext}", CancellationToken.None);
-                }
-                return ext;
+                await TransferAsync(source, path, (bytes, total) => Progress(index, bytes, total), linked.Token);
+                var finalLength = new FileInfo(path).Length;
+                Progress(index, finalLength, finalLength);
+                await File.WriteAllTextAsync(path + ".done", $"{finalLength}", CancellationToken.None);
             }
             catch { linked.Cancel(); throw; }
         }
         var videoTask = Transfer(_url, video, 0);
-        var audioTask = _audioUrl is null ? null : Transfer(_audioUrl, audio, 1);
-        try
+        if (_audioUrl is null) await videoTask;
+        else await Task.WhenAll(videoTask, Transfer(_audioUrl, audio, 1));
+        try { await SaveMp4Async(video, _audioUrl is null ? null : audio, null, ct); }
+        catch (InvalidDataException)
         {
-            if (audioTask is not null) await Task.WhenAll(videoTask, audioTask);
-            var extension = await videoTask;
-            if (audioTask is null)
-            {
-                ResultFilePath = stem + extension;
-                File.Move(video, ResultFilePath, false);
-            }
-            else
-            {
-                var tools = await mux!;
-                if (tools.Ffmpeg is null) throw new IOException("Missing muxer");
-                Phase = "merge"; Changed?.Invoke();
-                var audioExtension = await audioTask;
-                ResultFilePath = stem + (extension == audioExtension ? extension : ".mkv");
-                // Une pause pendant l'assemblage peut laisser une sortie incomplète portant notre clé.
-                File.Delete(ResultFilePath);
-                var start = new ProcessStartInfo(tools.Ffmpeg) { UseShellExecute = false, CreateNoWindow = true,
-                    RedirectStandardError = true, RedirectStandardOutput = true };
-                foreach (var arg in new[] { "-nostdin", "-v", "error", "-n", "-i", video, "-i", audio, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", ResultFilePath })
-                    start.ArgumentList.Add(arg);
-                using var process = Process.Start(start) ?? throw new IOException("Muxer start");
-                using var kill = ct.Register(() => { try { process.Kill(true); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } });
-                var errors = DrainErrorsAsync(process.StandardError, ct);
-                await process.WaitForExitAsync(ct); await errors;
-                if (process.ExitCode != 0) throw new IOException("Mux failed");
-                foreach (var part in new[] { video, video + ".done", audio, audio + ".done" }) File.Delete(part);
-            }
-            CompleteOutput();
+            RemovePartialFiles();
+            throw;
         }
-        finally { linked.Cancel(); if (mux is not null) { try { await mux; } catch { /* L'erreur du transfert reste prioritaire. */ } } }
+        DeleteVideoTemporaryFile(video + ".done");
+        if (_audioUrl is not null) DeleteVideoTemporaryFile(audio + ".done");
+        CompleteOutput();
     }
 
-    private static bool TryReuseCompletedTrack(string path, out long length, out string extension)
+    private static bool TryReuseCompletedTrack(string path, out long length)
     {
-        length = 0; extension = "";
+        length = 0;
         if (!File.Exists(path) || !File.Exists(path + ".done")) return false;
         try
         {
-            var lines = File.ReadAllLines(path + ".done");
-            if (lines.Length >= 2 && long.TryParse(lines[0], out var expected) && expected > 0
-                && new FileInfo(path).Length == expected && lines[1].StartsWith('.'))
+            if (long.TryParse(File.ReadAllText(path + ".done"), out var expected) && expected > 0
+                && new FileInfo(path).Length == expected)
             {
-                length = expected; extension = lines[1]; return true;
+                length = expected; return true;
             }
         }
         catch (IOException) { }
@@ -101,7 +72,7 @@ public sealed partial class VideoDownload
     }
 
     // Plusieurs connexions par piste, comme IDM : les serveurs vidéo limitent souvent le débit de chacune.
-    private async Task<string> TransferAsync(string source, string path, Action<long, long> progress, CancellationToken ct)
+    private async Task TransferAsync(string source, string path, Action<long, long> progress, CancellationToken ct)
     {
         using var http = SegmentedTransfer.Client(VideoCookie.Container(_cookies));
         HttpRequestMessage Request()
@@ -114,8 +85,5 @@ public sealed partial class VideoDownload
             accept: mime => !(mime.Contains("html") || mime.Contains("json") || mime.Contains("xml")),
             parts: _audioUrl is null ? SegmentedTransfer.Connections : SegmentedTransfer.Connections / 2);
         if (result.Bytes == 0) throw new InvalidDataException("Empty media");
-        var mime = result.MediaType;
-        return mime.Contains("webm") ? ".webm" : mime.Contains("quicktime") ? ".mov" : mime.Contains("matroska") ? ".mkv"
-            : mime.Contains("ogg") ? ".ogv" : ".mp4";
     }
 }

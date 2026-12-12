@@ -15,7 +15,7 @@ public class VideoDirectTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var ct = deadline.Token;
         var received = new TaskCompletionSource<string>();
-        var body = Encoding.UTF8.GetBytes("local video fixture bytes");
+        var body = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "compatible-video.mp4"), ct);
         var serve = Task.Run(async () =>
         {
             using var client = await server.AcceptTcpClientAsync(ct);

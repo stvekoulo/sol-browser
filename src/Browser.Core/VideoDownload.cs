@@ -24,6 +24,7 @@ public sealed partial class VideoDownload(string url, string referer, string tit
     private CancellationTokenSource? _cancel;
     private Task? _running;
     private bool _resuming;
+    private string? _engineOutput;
     private static readonly SemaphoreSlim Slots = new(2, 2);
 
     public string? RetryUrl => null;
@@ -141,10 +142,10 @@ public sealed partial class VideoDownload(string url, string referer, string tit
                     Changed?.Invoke();
                 }
             }
-            var tools = await VideoEngine.PrepareAsync(_toolsRoot, p => { Phase = p; Changed?.Invoke(); }, ct);
+            var tools = await VideoEngine.PrepareAsync(_toolsRoot, PublishEnginePhase, ct);
             ct.ThrowIfCancellationRequested();
             Directory.CreateDirectory(_directory);
-            var prefix = VideoSources.FileStem(_title) + " [" + _key + "]" + (VideoAudioFormat.IsAudio(_output) ? ".source" : "");
+            var prefix = VideoSources.FileStem(_title) + " [" + _key + "].source";
             if (VideoAudioFormat.IsAudio(_output) && tools.Ffmpeg is null) throw new IOException("Missing audio encoder");
             var start = new ProcessStartInfo(tools.Downloader)
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
@@ -167,6 +168,7 @@ public sealed partial class VideoDownload(string url, string referer, string tit
             }
             args.Add("--"); args.Add(_url);
             Phase = "download"; Changed?.Invoke();
+            _engineOutput = null;
             using var process = Process.Start(start) ?? throw new IOException("Engine start");
             using var registration = ct.Register(() => { try { process.Kill(entireProcessTree: true); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } });
             var errors = DrainErrorsAsync(process.StandardError, ct);
@@ -175,13 +177,15 @@ public sealed partial class VideoDownload(string url, string referer, string tit
             var failure = await errors;
             ct.ThrowIfCancellationRequested();
             if (process.ExitCode != 0) { lock (_gate) { Phase = failure; State = "Interrupted"; } }
-            else if (!File.Exists(ResultFilePath) || !Path.GetFileName(ResultFilePath).Contains(_key)) throw new IOException("Missing output");
+            else if (_engineOutput is not { } source || !File.Exists(source)) throw new IOException("Missing output");
             else
             {
-                if (VideoAudioFormat.IsAudio(_output)) await EncodeAudioAsync(tools.Ffmpeg!, ResultFilePath, ct);
+                if (VideoAudioFormat.IsAudio(_output)) await EncodeAudioAsync(tools.Ffmpeg!, source, ct);
+                else await SaveMp4Async(source, null, tools.Ffmpeg, ct);
                 CompleteOutput();
             }
         }
+        catch (UnsupportedVideoConversionException) { lock (_gate) if (!Canceled) { Paused = false; State = "Interrupted"; Phase = "videoUnsupported"; } }
         catch (MissingAudioException) { lock (_gate) if (State != "Completed") { Paused = false; State = "Interrupted"; Phase = "audioMissing"; } }
         catch (OperationCanceledException) { lock (_gate) if (State != "Completed") { State = "Interrupted"; Phase = Canceled ? "canceled" : Paused ? "paused" : "failed"; } }
         catch (Exception) { lock (_gate) if (State != "Completed") { Paused = false; State = "Interrupted"; Phase = Canceled ? "canceled" : "failed"; } }
@@ -226,7 +230,7 @@ public sealed partial class VideoDownload(string url, string referer, string tit
             var path = JsonSerializer.Deserialize<string>(line[9..]);
             if (path is not null && Path.GetFullPath(path).StartsWith(Path.GetFullPath(_directory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                 && Path.GetFileName(path).Contains(_key) && (VideoAudioFormat.IsAudio(_output) ? VideoAudioFormat.IsMediaOutput(path) : VideoSources.Kind("https://output.invalid/" + Uri.EscapeDataString(Path.GetFileName(path))) is not null))
-                ResultFilePath = path;
+                _engineOutput = path;
         }
         if (!line.StartsWith("SOL_PROGRESS:")) return;
         try

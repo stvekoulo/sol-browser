@@ -1,10 +1,13 @@
+import { useChromeGlass } from './useChromeGlass';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { useEffect,useRef,useState } from 'react';
-import { displayAddress,isStartPage,formatDomain,send,type Tab } from './bridge';
+import { interfaceScale,displayAddress,isStartPage,formatDomain,send,type Tab } from './bridge';
 import { t } from './i18n';
 import { Icon,ShieldIcon } from './Icons';
 import { useAddressSuggestions } from './useAddressSuggestions';
 // Pilule d'adresse centrale : affiche le domaine centré au repos, et l'URL complète à l'édition.
 export default function AddressPill({ tab, focused, grow, shield }: { tab: Tab | undefined; focused: boolean; grow: number; shield: boolean }) {
+  const glass = useChromeGlass();
   const rawUrl = !tab || (tab.url === 'about:blank' || isStartPage(tab.url)) ? '' : displayAddress(tab.url);
   const domain = formatDomain(rawUrl);
   const local=(()=>{try{const u=new URL(tab?.url??'');return ['http:','https:'].includes(u.protocol)&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)}catch{return false}})();
@@ -18,8 +21,10 @@ export default function AddressPill({ tab, focused, grow, shield }: { tab: Tab |
   }, [rawUrl, editing]);
 
   const id = tab?.id;
+
   return (
-    <div ref={pillRef} data-tab-id={id} className={`address-pill${focused ? ' focused' : ''}${editing ? ' editing' : ''}`} style={{ flexGrow: grow }}>
+    <div data-glass-host={glass ? '' : undefined} ref={pillRef} data-tab-id={id} className={`address-pill${focused ? ' focused' : ''}${editing ? ' editing' : ''}`} style={{ flexGrow: grow }}>
+      {glass && <GlassLayer tint={0.74} blur={3.5} pull={false} swell={false} />}
       <span
         className={`address-lead${shield ? '' : ' unshielded'}`}
         title={shield ? t('Publicités et traqueurs bloqués', 'Ads and trackers blocked') : t('Publicités non bloquées (réglage coupé dans Réglages)', 'Ads are not blocked (turned off in Settings)')}
@@ -47,13 +52,13 @@ export default function AddressPill({ tab, focused, grow, shield }: { tab: Tab |
           onChange={e => {
             suggestions.changed(e.target.value);
             const box = (pillRef.current ?? e.target).getBoundingClientRect();
-            if (id) send({ type: 'suggest', id, query: e.target.value, x: box.left, y: box.bottom + 6, width: box.width });
+            if (id) send({ type: 'suggest', id, query: e.target.value, x: box.left, y: box.bottom + 6, width: box.width / interfaceScale() });
           }}
           onFocus={e => {
             setEditing(true);
             setText(rawUrl);
             suggestions.remember(rawUrl);
-            requestAnimationFrame(() => e.target.select());
+            requestAnimationFrame(() => { if (document.activeElement === e.target && e.target.value === rawUrl) e.target.select(); });
             if (id && !focused) send({ type: 'tab.activate', id });
           }}
           onKeyDown={e => {

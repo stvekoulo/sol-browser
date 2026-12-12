@@ -13,6 +13,7 @@ async function aligned(){
 }
 async function startup(){
   await host.wait(async()=>/startup.ready coordinated/.test(await readFile(resolve(host.profile,'debug.log'),'utf8')),'coordinated startup');
+  await host.wait(async()=>/startup.content.ready/.test(await readFile(resolve(host.profile,'debug.log'),'utf8')),'independent content paint');
   const log=await readFile(resolve(host.profile,'debug.log'),'utf8');
   assert.match(log,/startup.chrome.ready/);
   assert.match(log,/startup.content.ready/);

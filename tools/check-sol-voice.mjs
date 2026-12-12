@@ -31,7 +31,7 @@ try {
   const popup=await host.connect('#popup');
   await host.wait(()=>popup.evaluate('!!document.querySelector(".voice-install")'),'setup moved to settings');
   assert(await popup.evaluate('document.querySelector(".voice-settings").textContent.includes("Ctrl+M")'),'shortcut discoverable in settings');
-  assert.match(await popup.evaluate('document.querySelector(".settings-nav [aria-selected=true]")?.textContent'),/^Sol(?:Sol)*$/,'voice setup opens Sol section');
+  assert.match(await popup.evaluate('document.querySelector(".settings-nav [aria-checked=true]")?.textContent'),/^Sol(?:Sol)*$/,'voice setup opens Sol section');
   chat=await host.connect('#chat');
   await host.wait(()=>chat.evaluate('!!document.querySelector(".sol-chat-input textarea")'),'normal chat remains available before setup');
   assert.equal(await chat.evaluate('document.querySelectorAll(".sol-voice").length'),0,'no voice view before installation');

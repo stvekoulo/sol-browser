@@ -45,7 +45,7 @@ try {
   await click(popup,selector('bookmarks',url(101)));
   await host.wait(async()=>!await exists(popup,selector('bookmarks',url(101))),'favorite removed in library');
   await host.wait(async()=>!await exists(start,selector('bookmarks',url(101))),'home synchronized from library');
-  await click(popup,'.popup-seg-btn:nth-child(2)');
+  await click(popup,'.library-popup .sol-glass-track [role=radio]:nth-of-type(2)');
   await popup.evaluate(`(()=>{const input=document.querySelector('.library-search');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(input,'Entry');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   await host.wait(()=>popup.evaluate(`document.querySelectorAll('.library-entry').length===100`),'history search ready');
   await click(popup,'.library-pages button:last-child');

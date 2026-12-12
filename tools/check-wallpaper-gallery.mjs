@@ -8,7 +8,7 @@ const wait=expression=>host.wait(()=>popup.evaluate(expression).catch(()=>false)
 try{
  sidebar=await host.launch(620);await cmd({type:'settings.set',id:'wallpaper',index:0});await cmd({type:'settings.set',id:'startWallpaper',index:1});
  await cmd({type:'settings.open',x:980,y:65});popup=await host.connect('#popup');await wait('!!document.querySelector(".settings-popup")');
- await popup.evaluate(`[...document.querySelectorAll('.settings-nav [role=tab]')].find(b=>b.textContent.includes('Apparence')).click()`);
+ await popup.evaluate(`[...document.querySelectorAll('.settings-nav [role=radio]')].find(b=>b.textContent.includes('Apparence')).click()`);
  await wait('!!document.querySelector(".wallpaper-settings")');
  await popup.evaluate(`document.querySelector('.wallpaper-settings [role=tab]').click()`);
  await popup.evaluate(`document.querySelector('.wallpaper-settings .pill-action').click()`);await wait('!!document.querySelector(".wallpaper-grid")');
