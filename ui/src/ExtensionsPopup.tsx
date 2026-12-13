@@ -1,3 +1,5 @@
+import { Puzzle, ArrowUpRight, Search, Plus, CodeXml, X } from 'lucide-react';
+import './extensions.css';
 import { useState } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { Card } from '@/components/motion/card';
@@ -8,6 +10,11 @@ import { Icon } from './Icons';
 import type { Content } from './PopupTypes';
 
 export default function ExtensionsPopup({ content }: { content: Extract<Content, { popup: 'extensions' }> }) {
+  const [query, setQuery] = useState('');
+  const filter = query.trim().toLowerCase();
+  const matches = (name: string) => name.toLowerCase().includes(filter);
+  const installed = content.installed.filter(e => matches(e.name));
+  const available = content.available.filter(e => matches(e.name + ' ' + e.from));
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   return (
@@ -21,23 +28,32 @@ export default function ExtensionsPopup({ content }: { content: Extract<Content,
         }
       }}
     >
-      <div className="popup-header">
-        <span className="popup-header-title">{t('Extensions', 'Extensions')}</span>
-        <span className="popup-badge">{content.installed.length}</span>
+      <header className="ext-header">
+        <Puzzle size={19} />
+        <h2>Extensions</h2>
+        <button aria-label={t('Fermer','Close')} onClick={() => send({type:'popup.close'})}><X size={16}/></button>
+      </header>
+      <div className="ext-info">
+        {t('Actives dans toutes les sessions sauf en navigation privée. Rechargez les pages après chaque changement.', 'Active across sessions except in private browsing. Reload pages after each change.')}
       </div>
-      <p className="row-sub extension-note">
-        {t('Installées une fois, elles sont actives dans toutes les sessions d’onglets. Rechargez les pages après un changement. Les extensions sont désactivées en navigation privée.', 'Installed once, they run in every tab session. Reload pages after a change. Extensions are disabled in private browsing.')}
-      </p>
+      {content.installed.length + content.available.length > 4 && (
+        <label className="ext-search">
+          <Search size={16}/>
+          <input type="search" value={query} placeholder={t('Rechercher une extension','Search extensions')}
+            aria-label={t('Rechercher une extension','Search extensions')}
+            onChange={e=>{setQuery(e.target.value);setConfirmId(null)}} />
+        </label>
+      )}
       {content.devMode && (
         <Button variant="ghost" size="sm" className="row" onClick={() => send({ type: 'extension.folder' })}>
           <span className="row-title">{t('Charger une extension décompressée…', 'Load unpacked extension…')}</span>
         </Button>
       )}
       <div className="popup-list">
-        {!content.installed.length && (
-          <p className="row-hint">{t('Aucune extension ajoutée pour l’instant.', 'No extension added yet.')}</p>
-        )}
-        {content.installed.map(e => (
+        {!filter && !installed.length && <div className="ext-empty">{t('Aucune extension installée', 'No extensions installed')}</div>}
+        {filter && !installed.length && !available.length && <div className="ext-empty" role="status">{t('Aucun résultat', 'No results')}</div>}
+        {!!installed.length && <h3>{t('Installées','Installed')} <span>{installed.length}</span></h3>}
+        {installed.map(e => (
           <Card key={e.id} size="compact" className="sol-extension-card" data-extension={e.id}>
             <div className="sol-extension-heading">
               <div className="setting-text">
@@ -116,30 +132,29 @@ export default function ExtensionsPopup({ content }: { content: Extract<Content,
             </div>
           </Card>
         ))}
-        {!!content.available.length && (
-          <p className="row-sub extension-note">{t('Trouvées dans vos autres navigateurs :', 'Found in your other browsers:')}</p>
-        )}
-        {content.available.map(e => (
-          <Card key={e.id} className="sol-extension-card sol-extension-available" size="compact">
-            <span className="setting-text">
+        {!!available.length && <h3>{t('Dans vos autres navigateurs','From your other browsers')} <span>{available.length}</span></h3>}
+        {available.map(e => (
+          <div key={e.id} className="sol-extension-available">
+            <span aria-hidden="true" className="ext-logo">
+              <Puzzle size={19}/>
+              {e.icon && <img src={e.icon} alt="" onError={event => { event.currentTarget.hidden = true; }} />}
+            </span>
+            <span className="setting-text" title={e.name}>
               <span className="row-title">{e.name}</span>
               <span className="row-sub">{e.from}</span>
             </span>
             <Button variant="ghost" size="sm" className="pill-action" onClick={() => send({ type: 'extension.add', id: e.id })}>
-              {t('Ajouter', 'Add')}
+              <Plus size={13}/>{t('Ajouter', 'Add')}
             </Button>
-          </Card>
+          </div>
         ))}
       </div>
-      <hr />
-      <Button variant="ghost" size="sm" className="row" onClick={() => send({ type: 'extension.addons' })}>
-        <span className="row-title">{t('Installer depuis Microsoft Edge Add-ons…', 'Install from Microsoft Edge Add-ons…')}</span>
-      </Button>
-      <Button variant="ghost" size="sm" className="row" onClick={() => send({ type: 'extension.store' })}>
-        <span className="row-title">{t('Installer depuis le Chrome Web Store…', 'Install from the Chrome Web Store…')}</span>
-      </Button>
+      <div className="ext-stores">
+        <button onClick={() => send({ type: 'extension.addons' })}>Microsoft Edge Add-ons <ArrowUpRight size={15}/></button>
+        <button onClick={() => send({ type: 'extension.store' })}>Chrome Web Store <ArrowUpRight size={15}/></button>
+      </div>
       <Button variant="ghost" size="sm" className="row" aria-pressed={!!content.devMode} onClick={() => send({ type: 'extension.devmode' })}>
-        <span className="row-title">{t('Mode développeur', 'Developer mode')}</span>
+        <CodeXml size={16}/><span className="row-title">{t('Mode développeur', 'Developer mode')}</span>
         <span className="row-pill">{content.devMode ? t('Activé', 'On') : t('Désactivé', 'Off')}</span>
       </Button>
       {content.installed.some(e => e.store) && (

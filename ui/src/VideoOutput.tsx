@@ -1,3 +1,4 @@
+import {Film,Headphones} from 'lucide-react';
 import {useLayoutEffect,useRef} from 'react';
 import {Button} from '@/components/motion/button/base';
 import {RadioGroup,RadioGroupItem} from '@/components/motion/radio';
@@ -18,8 +19,8 @@ export function VideoOutput({value,onChange,audioAvailable=true}:{value:VideoOut
   },[value]);
   return <>
     <div className="video-output-modes" role="group" aria-label={t('Type de téléchargement','Download type')}>
-      <Button variant={audio?'secondary':'primary'} size="md" aria-pressed={!audio} onClick={()=>onChange('video')}>{t('Vidéo','Video')}</Button>
-      <Button variant={audio?'primary':'secondary'} size="md" aria-pressed={audio} disabled={!audioAvailable} onClick={()=>{if(!audio)onChange('flac');}}>{t('Audio','Audio')}</Button>
+      <Button variant={audio?'secondary':'primary'} size="md" aria-pressed={!audio} onClick={()=>onChange('video')}><Film size={16}/>{t('Vidéo','Video')}</Button>
+      <Button variant={audio?'primary':'secondary'} size="md" aria-pressed={audio} disabled={!audioAvailable} onClick={()=>{if(!audio)onChange('flac');}}><Headphones size={16}/>{t('Audio','Audio')}</Button>
     </div>
     {!audioAvailable&&<p className="video-help">{t('La conversion audio nécessite Windows 64 bits.','Audio conversion requires 64-bit Windows.')}</p>}
     {audio&&<>

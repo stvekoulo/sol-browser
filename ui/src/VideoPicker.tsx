@@ -1,3 +1,4 @@
+import {ListVideo, Layers} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/motion/button/base';
 import {send} from './bridge';
@@ -30,13 +31,13 @@ export default function VideoPicker({content}:{content:VideoContent}) {
   return <section className="video-picker" aria-label={output==='video'?t('Télécharger une vidéo','Download a video'):t('Télécharger l’audio','Download audio')}>
     <header className="video-header">
       <span className="video-heading-icon"><AnimatedIcon name="download" size={22}/></span>
-      <div><h2>{output==='video'?t('Télécharger la vidéo','Download video'):t('Télécharger l’audio','Download audio')}</h2><span>{t('Depuis cette page','From this page')}</span></div>
+      <div><h2>{output==='video'?t('Télécharger la vidéo','Download video'):t('Télécharger l’audio','Download audio')}</h2><p className="video-page-title" title={content.title}>{content.title}</p></div>
       <Button variant="ghost" size="icon" className="video-close" aria-label={t('Fermer','Close')} onClick={()=>send({type:'popup.close'})}><AnimatedIcon name="close" size={20}/></Button>
     </header>
-    <p className="video-page-title">{content.title}</p>
+
     {!content.protectedMedia&&<div className="video-collection-actions">
-      <Button variant="secondary" size="sm" onClick={()=>send({type:'video.collection',id:content.id,query:'playlist',index:1})}>{t('Playlist','Playlist')}</Button>
-      <Button variant="ghost" size="sm" onClick={()=>send({type:'video.collection',id:content.id,query:'page',index:1})}>{t('Plusieurs vidéos de la page','Multiple videos on this page')}</Button>
+      <Button variant="secondary" size="sm" onClick={()=>send({type:'video.collection',id:content.id,query:'playlist',index:1})}><ListVideo size={16}/>{t('Playlist','Playlist')}</Button>
+      <Button variant="ghost" size="sm" onClick={()=>send({type:'video.collection',id:content.id,query:'page',index:1})}><Layers size={15}/>{t('Vidéos de la page','Videos on this page')}</Button>
     </div>}
     {content.protectedMedia?<div className="video-status" role="status">
       <AnimatedIcon name="private" size={24}/><strong>{t('Vidéo protégée','Protected video')}</strong>
@@ -48,7 +49,7 @@ export default function VideoPicker({content}:{content:VideoContent}) {
       {ready?<>
         <VideoOutput value={output} onChange={setOutput} audioAvailable={content.audioAvailable!==false}/>
         {output==='video'&&<>
-        <div className="video-quality-heading"><h3>{t('Choisir la qualité','Choose quality')}</h3><span>{content.qualities.length} {t('disponibles','available')}</span></div>
+        <div className="video-quality-heading"><h3>{t('Qualité vidéo','Video quality')}</h3><span>{content.qualities.length} {t('disponibles','available')}</span></div>
         <VideoQualities values={content.qualities} value={selected} preferred={content.preferred} onChange={setQuality}/>
         {content.preferred>0&&!content.qualities.includes(content.preferred)&&<p role="status" className="video-help">
           {t(`${qualityLabel(content.preferred)} indisponible. Nous proposons ${qualityLabel(content.selected)} ; vous pouvez choisir une autre qualité.`,

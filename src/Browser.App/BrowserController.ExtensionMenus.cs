@@ -56,6 +56,10 @@ public sealed partial class BrowserController
             .SelectMany(source => ExtensionCatalog.Scan(source.UserData, source.Name))
             .Where(e => !have.Contains(e.Id) && !e.Name.StartsWith("Comet", StringComparison.OrdinalIgnoreCase))
             .GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First()));
+        var offers = _extensionOffers;
+        var available = await Task.Run(() => offers.Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(e => new { id = e.Id, name = e.Name, version = e.Version, from = e.From, icon = ExtensionCatalog.Icon(e.Folder) })
+            .ToArray());
         return JsonSerializer.Serialize(new
         {
             popup = "extensions",
@@ -63,7 +67,7 @@ public sealed partial class BrowserController
             devMode = _settings.ExtensionDeveloperMode,
             updates = _extensionCheck,
             installed,
-            available = _extensionOffers.Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => new { id = e.Id, name = e.Name, version = e.Version, from = e.From }),
+            available,
         });
     }
 

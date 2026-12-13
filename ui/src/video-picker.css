@@ -59,3 +59,23 @@
   @keyframes video-search-pulse { 50% { opacity: .45; transform: scale(.93); } }
 }
 @media (prefers-reduced-motion: reduce) { .video-picker .video-quality-item { transition: none; } }
+
+.video-picker { gap:12px; padding:18px; }
+.video-header .video-page-title { color:var(--text-dim); padding:0; background:none; font-size:12px; border-radius:0; }
+.video-picker .video-close { border-radius:50%; background:var(--bg-tab-hover); width:30px; height:30px; }
+.video-picker .video-collection-actions { justify-content:flex-start; gap:6px; }
+.video-collection-actions button { display:flex; align-items:center; gap:6px; font-size:12px; border-radius:10px; padding:7px 10px; border:1px solid var(--border-card); color:var(--text-dim); }
+.video-collection-actions button:hover { background:var(--bg-tab-hover); color:var(--text); }
+.video-output-modes { gap:3px; background:var(--bg-tab-hover); padding:4px; border-radius:14px; }
+.video-output-modes > button { display:flex; justify-content:center; align-items:center; gap:7px; min-height:32px; border-radius:11px; color:var(--text-dim); }
+.video-output-modes > button[aria-pressed=true] { background:light-dark(#fff,#38393f); box-shadow:0 1px 4px #0002; color:var(--text); }
+.video-quality-heading { margin:3px 3px -5px; }
+.video-picker .video-quality-item { min-height:46px; padding:8px 10px; border-radius:11px; gap:8px; }
+.video-picker .video-quality-item.is-selected { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent); }
+.video-picker .video-quality-item [role=radio] { width:16px; height:16px; }
+.video-picker .video-quality-item:focus-within { outline:none; }
+.video-picker .video-quality-item:has(:focus-visible) { outline:2px solid var(--accent); }
+.video-picker .video-quality-item [role=radio]:focus-visible { outline:none; }
+.video-picker .video-download-btn { min-height:42px; border-radius:13px; background:var(--text); color:var(--page-bg); }
+.video-picker .video-footer-hints { padding:0; border:none; }
+.video-picker { --accent:light-dark(#2563c6,#80baff); }
