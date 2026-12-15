@@ -7,6 +7,13 @@ public sealed partial class VideoDownload
 {
     private const string LocalMedia = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,ogg,mpeg,mpegts,avi,flv,asf";
     private static readonly string[] LocalInput = ["-protocol_whitelist", "file,pipe", "-format_whitelist", LocalMedia];
+    private static readonly (string Name, string[] Args)[] HardwareEncoders =
+    [
+        ("h264_nvenc", ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "23"]),
+        ("h264_qsv", ["-c:v", "h264_qsv", "-global_quality", "23"]),
+        ("h264_amf", ["-c:v", "h264_amf", "-quality", "speed"]),
+    ];
+    private static string? s_workingHardwareEncoder;
     private sealed class UnsupportedVideoConversionException : IOException;
 
     private async Task SaveMp4Async(string source, string? audio, string? ffmpeg, CancellationToken ct)
@@ -21,9 +28,9 @@ public sealed partial class VideoDownload
             return;
         }
         if (!VideoEngine.AudioSupported) throw new UnsupportedVideoConversionException();
-        Phase = "encodeVideo"; TotalBytesToReceive = 0; Changed?.Invoke();
+        Phase = "merge"; TotalBytesToReceive = 0; Changed?.Invoke();
         ffmpeg ??= await VideoEngine.PrepareFfmpegAsync(_toolsRoot, PublishEnginePhase, ct);
-        Phase = "encodeVideo"; Changed?.Invoke();
+        Phase = "merge"; Changed?.Invoke();
 
         var ffprobe = Path.Combine(Path.GetDirectoryName(ffmpeg)!, "ffprobe.exe");
         var tracks = await InspectMediaAsync(ffprobe, source, ct);
@@ -52,16 +59,10 @@ public sealed partial class VideoDownload
 
             string[] output = ["-tag:v", "avc1", "-movflags", "+faststart", "-f", "mp4", pending];
             string[] pixelFormat = ["-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-pix_fmt", "yuv420p"];
+            if (!copyVideo || (audioTrack is not null && !copyAudio)) { Phase = "encodeVideo"; Changed?.Invoke(); }
             var encoded = copyVideo
                 ? await RunMediaToolAsync(ffmpeg, [.. input, "-c:v", "copy", .. output], ct)
-                : await RunMediaToolAsync(ffmpeg, [.. input, "-c:v", "h264_mf", "-rate_control", "quality", "-quality", "78", .. pixelFormat, .. output], ct);
-            if (!copyVideo && encoded.ExitCode != 0)
-            {
-                File.Delete(pending);
-                // OpenH264 is included in the verified LGPL build and works without Media Foundation.
-                var bitrate = (int)Math.Clamp((long)videoTrack.Width * videoTrack.Height * 5, 300_000, 45_000_000);
-                encoded = await RunMediaToolAsync(ffmpeg, [.. input, "-c:v", "libopenh264", "-b:v", $"{bitrate}", .. pixelFormat, .. output], ct);
-            }
+                : await EncodeVideoHardwareOrSoftwareAsync(ffmpeg, input, pixelFormat, output, videoTrack, pending, ct);
             ct.ThrowIfCancellationRequested();
             if (encoded.ExitCode != 0 || !File.Exists(pending) || new FileInfo(pending).Length == 0)
                 throw new IOException("MP4 conversion failed");
@@ -71,6 +72,30 @@ public sealed partial class VideoDownload
             if (audio is not null) DeleteVideoTemporaryFile(audio);
         }
         finally { DeleteVideoTemporaryFile(pending); }
+    }
+
+    private static async Task<(int ExitCode, string Output)> EncodeVideoHardwareOrSoftwareAsync(
+        string ffmpeg, List<string> input, string[] pixelFormat, string[] output, MediaTrack videoTrack, string pending, CancellationToken ct)
+    {
+        var preferred = Volatile.Read(ref s_workingHardwareEncoder);
+        var candidates = preferred is null ? HardwareEncoders
+            : HardwareEncoders.Where(e => e.Name == preferred).Concat(HardwareEncoders.Where(e => e.Name != preferred));
+        foreach (var (name, encoderArgs) in candidates)
+        {
+            DeleteVideoTemporaryFile(pending);
+            var attempt = await RunMediaToolAsync(ffmpeg, [.. input, .. encoderArgs, .. pixelFormat, .. output], ct);
+            if (attempt.ExitCode == 0 && File.Exists(pending) && new FileInfo(pending).Length > 0)
+            {
+                Volatile.Write(ref s_workingHardwareEncoder, name);
+                return attempt;
+            }
+        }
+        DeleteVideoTemporaryFile(pending);
+        var mf = await RunMediaToolAsync(ffmpeg, [.. input, "-c:v", "h264_mf", "-rate_control", "quality", "-quality", "78", .. pixelFormat, .. output], ct);
+        if (mf.ExitCode == 0 && File.Exists(pending) && new FileInfo(pending).Length > 0) return mf;
+        DeleteVideoTemporaryFile(pending);
+        var bitrate = (int)Math.Clamp((long)videoTrack.Width * videoTrack.Height * 5, 300_000, 45_000_000);
+        return await RunMediaToolAsync(ffmpeg, [.. input, "-c:v", "libopenh264", "-b:v", $"{bitrate}", .. pixelFormat, .. output], ct);
     }
 
     private static void DeleteVideoTemporaryFile(string path)

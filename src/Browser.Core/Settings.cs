@@ -61,6 +61,8 @@ public sealed class Settings
     public bool VideoDownloads { get; set; } = true;
     private int _videoQuality;
     public int VideoQuality { get => _videoQuality; set => _videoQuality = VideoQualitySelection.Preferences.Contains(value) ? value : 0; }
+    private int _downloadSpeedLimitKbps;
+    public int DownloadSpeedLimitKbps { get => _downloadSpeedLimitKbps; set => _downloadSpeedLimitKbps = Math.Clamp(value, 0, 1_000_000); }
     public string Theme { get; set; } = "page";
     public bool TintTopbar { get; set; } = true;
     public bool TintSidebar { get; set; } = true;

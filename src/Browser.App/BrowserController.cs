@@ -197,7 +197,15 @@ public sealed partial class BrowserController
             _closingWindow = true;
             Program.UpdateChanged -= onUpdateChanged;
             _pages.CloseAllPreviews();
-            foreach (var job in _videoJobs) job.Cancel();
+            var pausing = new List<FileDownload>();
+            foreach (var job in _videoJobs)
+            {
+                var entry = _downloads.FirstOrDefault(d => ReferenceEquals(d.Op.Job, job));
+                if (!AppPaths.Private && !entry.IsPrivate && job is FileDownload fd) { fd.Pause(); pausing.Add(fd); }
+                else job.Cancel();
+            }
+            foreach (var fd in pausing) fd.WaitStopped(TimeSpan.FromMilliseconds(1500));
+            SaveDownloadHistory();
             _videoProbeCancel?.Cancel();
             _videoWarmupCancel.Cancel();
             foreach (var discovery in _videoDiscovery.Values) discovery.Cancel.Cancel();

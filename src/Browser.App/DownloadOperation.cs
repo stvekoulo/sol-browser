@@ -4,7 +4,8 @@ using Microsoft.Web.WebView2.Core;
 namespace Browser.App;
 
 // Même contrat pour les téléchargements WebView2 et ceux menés hors du moteur (vidéos, fichiers à plusieurs connexions).
-internal sealed record SavedDownload(string Path, string? Uri, long Received, long Total, bool Completed);
+internal sealed record SavedDownload(string Path, string? Uri, long Received, long Total, bool Completed,
+    string? Referer = null, string? UserAgent = null, bool Parallel = false);
 
 internal sealed class DownloadOperation
 {
@@ -17,7 +18,12 @@ internal sealed class DownloadOperation
     public IBackgroundDownload? Job => _video;
     public DownloadOperation(IBackgroundDownload video) => _video = video;
     public DownloadOperation(SavedDownload saved) => _saved = saved;
-    public SavedDownload Save() => new(ResultFilePath, Uri, BytesReceived, TotalBytesToReceive, State == CoreWebView2DownloadState.Completed);
+    public SavedDownload Save()
+    {
+        var file = _video as FileDownload;
+        return new(ResultFilePath, Uri, BytesReceived, TotalBytesToReceive, State == CoreWebView2DownloadState.Completed,
+            file?.Referer ?? _saved?.Referer, file?.UserAgent ?? _saved?.UserAgent, file is not null || (_saved?.Parallel ?? false));
+    }
     public string ResultFilePath => _saved?.Path ?? _native?.ResultFilePath ?? _video!.ResultFilePath;
     public long BytesReceived => _saved?.Received ?? _native?.BytesReceived ?? _video!.BytesReceived;
     public long TotalBytesToReceive => _saved?.Total ?? _native?.TotalBytesToReceive ?? _video!.TotalBytesToReceive;

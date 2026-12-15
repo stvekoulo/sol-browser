@@ -22,7 +22,23 @@ export type Download = {
 const size = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(0, Math.round(bytes / 1024))} ${t('Ko', 'KB')}`
-    : `${(bytes / 1024 / 1024).toFixed(1)} ${t('Mo', 'MB')}`;
+    : bytes < 1024 * 1024 * 1024
+      ? `${(bytes / 1024 / 1024).toFixed(1)} ${t('Mo', 'MB')}`
+      : `${(bytes / 1024 / 1024 / 1024).toFixed(2)} ${t('Go', 'GB')}`;
+
+function formatEta(seconds: number): string | null {
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 7 * 86400) return null;
+  const total = Math.round(seconds);
+  if (total < 60) return `${total} s`;
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) {
+    const rem = total % 60;
+    return minutes >= 10 || rem === 0 ? `${minutes} min` : `${minutes} min ${rem} s`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const remMin = minutes % 60;
+  return remMin > 0 ? `${hours} h ${remMin} min` : `${hours} h`;
+}
 
 export const percent = (d: Download) =>
   d.total && d.total > 0 ? Math.max(0, Math.min(100, Math.round((d.received / d.total) * 100))) : null;
@@ -74,7 +90,13 @@ function statusText(d: Download, rate: number): string {
   const discrete = discreteStatus(d);
   if (discrete) return discrete;
   const parts = [d.total ? `${percent(d)} % · ${size(d.total)}` : size(d.received)];
-  if (rate > 0) parts.push(`${size(rate)}/s`);
+  if (rate > 0) {
+    parts.push(`${size(rate)}/s`);
+    if (d.total && d.total > d.received) {
+      const eta = formatEta((d.total - d.received) / rate);
+      if (eta) parts.push(eta);
+    }
+  }
   return parts.join(' · ');
 }
 

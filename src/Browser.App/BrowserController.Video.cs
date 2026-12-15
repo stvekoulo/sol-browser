@@ -15,19 +15,39 @@ public sealed partial class BrowserController
     private void OpenVideos(string id, string? selectedMedia = null)
     {
         if (!_settings.VideoDownloads || _pages.CoreOf(id) is not { } core) return;
-        if (selectedMedia is not null && _pages.VideosOf(id).Count == 0) _pages.UseSelectedVideo(id, core, selectedMedia);
+        var picked = selectedMedia is not null ? _pages.UseSelectedVideo(id, core, selectedMedia) : null;
         if (_pages.VideosOf(id).Count == 0) return;
         HidePopup();
         _videoProbeCancel?.Cancel(); _videoProbeCancel = null; _videoQualities = null;
         _videoPicker = (id, core.Source);
+        var title = _tabs.Tabs.FirstOrDefault(t => t.Id == id)?.Title ?? "Vidéo";
+        var protectedMedia = _pages.VideoProtected(id);
+        // Depuis l'éventail sur un fichier vidéo précis : ouverture instantanée prête au téléchargement, sans choisir dans toute la page.
+        if (picked is { Kind: "file" } && !protectedMedia)
+        {
+            _videoQualities = (picked.Id, [0]);
+            _popup.ShowCentered(520, JsonSerializer.Serialize(new
+            {
+                popup = "videos", id, audioAvailable = VideoEngine.AudioSupported, title, protectedMedia = false,
+                phase = "ready", sourceId = picked.Id, qualities = new[] { 0 }, preferred = _settings.VideoQuality, selected = 0,
+                items = Array.Empty<object>(),
+            }));
+            return;
+        }
+        var specificEmbed = picked is { Kind: "page" } && !string.Equals(picked.Url, core.Source, StringComparison.Ordinal);
         if (PublishVideoCatalog(id, true)) return;
+        var ordered = _pages.VideosOf(id).OrderBy(s => s.Kind == "page" ? 0 : s.Kind == "hls" || s.Kind == "dash" ? 1 : 2).ToList();
         _popup.ShowCentered(520, JsonSerializer.Serialize(new
         {
-            popup = "videos", id, audioAvailable = VideoEngine.AudioSupported, title = _tabs.Tabs.FirstOrDefault(t => t.Id == id)?.Title ?? "Vidéo",
-            protectedMedia = _pages.VideoProtected(id), phase = "", sourceId = "", qualities = Array.Empty<int>(), preferred = _settings.VideoQuality, selected = 0,
-            items = _pages.VideosOf(id).OrderBy(s => s.Kind == "page" ? 0 : s.Kind == "hls" || s.Kind == "dash" ? 1 : 2)
-                .Select(s => new { id = s.Id, label = s.Label, kind = s.Kind, host = new Uri(s.Url).Host }),
+            popup = "videos", id, audioAvailable = VideoEngine.AudioSupported, title,
+            protectedMedia, phase = "", sourceId = "", qualities = Array.Empty<int>(), preferred = _settings.VideoQuality, selected = 0,
+            items = ordered.Select(s => new { id = s.Id, label = s.Label, kind = s.Kind, host = new Uri(s.Url).Host }),
         }));
+        if (selectedMedia is not null && !protectedMedia)
+        {
+            var autoTarget = specificEmbed ? picked : ordered.FirstOrDefault(s => s.Kind is "hls" or "dash") ?? picked ?? ordered.FirstOrDefault();
+            if (autoTarget is not null) _ = InspectVideoAsync(id, autoTarget.Id);
+        }
     }
 
     private async Task InspectVideoAsync(string id, string sourceId)
@@ -49,8 +69,9 @@ public sealed partial class BrowserController
         {
             Publish("inspect");
             var cookies = await _pages.VideoCookiesAsync(id, source.Url, source.Referer);
+            var userAgent = _pages.CoreOf(id)?.Settings.UserAgent;
             var heights = await Task.Run(() => VideoProbe.InspectAsync(source.Url, source.Referer ?? picker.Url, Path.Combine(AppPaths.BaseDir, "tools", "video"), cookies,
-                phase => _window.DispatcherQueue.TryEnqueue(() => Publish(phase)), cancel.Token));
+                phase => _window.DispatcherQueue.TryEnqueue(() => Publish(phase)), cancel.Token, userAgent));
             if (_videoProbeCancel != cancel || _pages.CoreOf(id)?.Source != picker.Url) return;
             _videoQualities = (sourceId, heights.Length == 0 ? [0] : heights);
             Publish("ready", _videoQualities.Value.Heights);
@@ -85,12 +106,14 @@ public sealed partial class BrowserController
             var folder = Environment.GetEnvironmentVariable("NAVIGATEUR_TEST_DOWNLOAD_DIR");
             if (string.IsNullOrEmpty(folder)) folder = core.Profile.DefaultDownloadFolderPath;
             var title = _tabs.Tabs.FirstOrDefault(t => t.Id == id)?.Title ?? "Video";
-            var direct = !resolveAudio && variant is { Kind: "file", NeedsResolver: false };
+            var direct = !resolveAudio && (variant is { Kind: "file", NeedsResolver: false } || (variant is null && source is { Kind: "file" }));
+            var isHls = variant?.Kind == "hls" || source?.Kind == "hls";
             var referer = source?.Referer ?? _pages.VideosOf(id).FirstOrDefault(s => s.Url == url)?.Referer ?? picker.Url;
+            var userAgent = core.Settings.UserAgent;
             cookies.AddRange(await _pages.VideoCookiesAsync(id, url, referer));
             if (_closingWindow || _videoPicker != picker || core.Source != picker.Url || _pages.VideoProtected(id)) return;
             var job = new VideoDownload(url, referer, title, folder, Path.Combine(AppPaths.BaseDir, "tools", "video"), cookies.DistinctBy(c => (c.Domain,c.Path,c.Name)).ToArray(), height,
-                direct, direct ? variant!.AudioUrl : null, output: output, fallbackPage: picker.Url);
+                direct, direct ? variant?.AudioUrl : null, output: output, fallbackPage: picker.Url, userAgent: userAgent, isHls: isHls);
             HidePopup(); _videoPicker = null;
             AddVideoDownload(id, job); DownloadsChanged(throttle: false);
         }

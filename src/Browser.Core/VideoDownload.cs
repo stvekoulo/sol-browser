@@ -5,12 +5,14 @@ namespace Browser.Core;
 
 public sealed partial class VideoDownload(string url, string referer, string title, string directory, string toolsRoot,
     IReadOnlyList<VideoCookie> cookies, int height = 0, bool direct = false, string? audioUrl = null, bool adaptQuality = false, string? output = null,
-    string? fallbackPage = null) : IBackgroundDownload
+    string? fallbackPage = null, string? userAgent = null, bool isHls = false) : IBackgroundDownload
 {
     private readonly object _gate = new();
     private string _url = url;
     private readonly string _referer = referer;
     private readonly string? _fallbackPage = fallbackPage;
+    private readonly string? _userAgent = userAgent;
+    private readonly bool _isHls = isHls;
     private readonly string _title = title;
     private readonly string _directory = directory;
     private readonly string _toolsRoot = toolsRoot;
@@ -98,14 +100,8 @@ public sealed partial class VideoDownload(string url, string referer, string tit
                 _running = Task.Run(RunAsync);
             }
         }
-        catch
-        {
-            // RunAsync capture déjà ses exceptions ; ne jamais laisser échapper une erreur d'une méthode async void.
-        }
-        finally
-        {
-            lock (_gate) _resuming = false;
-        }
+        catch { /* RunAsync capture déjà ses exceptions. */ }
+        finally { lock (_gate) _resuming = false; }
     }
 
     private async Task RunAsync()
@@ -117,7 +113,6 @@ public sealed partial class VideoDownload(string url, string referer, string tit
             if (Canceled || Paused) cancellation.Cancel();
         }
         var ct = cancellation.Token;
-        string? jar = null;
         var entered = false;
         try
         {
@@ -142,41 +137,16 @@ public sealed partial class VideoDownload(string url, string referer, string tit
                     Changed?.Invoke();
                 }
             }
+            if (!_direct && (_isHls || VideoSources.Kind(_url) == "hls") && await TryDownloadHlsAsync(ct)) return;
+
             var tools = await VideoEngine.PrepareAsync(_toolsRoot, PublishEnginePhase, ct);
             ct.ThrowIfCancellationRequested();
             Directory.CreateDirectory(_directory);
-            var prefix = VideoSources.FileStem(_title) + " [" + _key + "].source";
-            if (VideoAudioFormat.IsAudio(_output) && tools.Ffmpeg is null) throw new IOException("Missing audio encoder");
-            var start = new ProcessStartInfo(tools.Downloader)
-            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8, WorkingDirectory = _directory };
-            var args = start.ArgumentList;
-            foreach (var a in new[] { "--ignore-config", "--no-plugin-dirs", "--no-playlist", "--playlist-items", "1", "--no-color", "--encoding", "utf-8", "--newline", "--windows-filenames",
-                "--no-overwrites", "--continue", "--concurrent-fragments", "8", "--socket-timeout", "30", "--retries", "3", "--fragment-retries", "3",
-                "--progress", "--progress-template", "download:SOL_PROGRESS:%(progress)j", "--print", "after_move:SOL_FILE:%(filepath)j",
-                "--no-simulate", "--output", prefix + ".%(ext)s", "--format", VideoAudioFormat.IsAudio(_output) ? VideoAudioFormat.Selector : VideoQualitySelection.Selector(_adaptQuality ? 0 : _height, tools.Ffmpeg is not null),
-                "--referer", _referer }) args.Add(a);
-            if (!VideoAudioFormat.IsAudio(_output) && _adaptQuality && _height > 0) { args.Add("--format-sort"); args.Add($"height:{_height}"); }
-            args.Add("--match-filters"); args.Add("!is_live & !is_upcoming & !has_drm");
-            if (tools.Ffmpeg is not null) { args.Add("--ffmpeg-location"); args.Add(Path.GetDirectoryName(tools.Ffmpeg)!); }
-            if (tools.Runtime is not null) { args.Add("--js-runtimes"); args.Add("deno:" + tools.Runtime); }
-            if (_cookies.Count > 0)
-            {
-                jar = Path.Combine(_toolsRoot, "cookies-" + Guid.NewGuid().ToString("N") + ".txt");
-                await File.WriteAllTextAsync(jar, VideoCookie.Jar(_cookies), ct);
-                args.Add("--cookies"); args.Add(jar);
-            }
-            args.Add("--"); args.Add(_url);
-            Phase = "download"; Changed?.Invoke();
-            _engineOutput = null;
-            using var process = Process.Start(start) ?? throw new IOException("Engine start");
-            using var registration = ct.Register(() => { try { process.Kill(entireProcessTree: true); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } });
-            var errors = DrainErrorsAsync(process.StandardError, ct);
-            while (await process.StandardOutput.ReadLineAsync(ct) is { } line) ReadProgress(line);
-            await process.WaitForExitAsync(ct);
-            var failure = await errors;
+            var (exitCode, failure, retryAnonymous) = await RunExtractorAsync(tools, useCookies: _cookies.Count > 0, ct);
+            if (exitCode != 0 && retryAnonymous)
+                (exitCode, failure, _) = await RunExtractorAsync(tools, useCookies: false, ct);
             ct.ThrowIfCancellationRequested();
-            if (process.ExitCode != 0) { lock (_gate) { Phase = failure; State = "Interrupted"; } }
+            if (exitCode != 0) { lock (_gate) { Phase = failure; State = "Interrupted"; } }
             else if (_engineOutput is not { } source || !File.Exists(source)) throw new IOException("Missing output");
             else
             {
@@ -192,11 +162,63 @@ public sealed partial class VideoDownload(string url, string referer, string tit
         finally
         {
             if (entered) Slots.Release();
-            if (jar is not null) { try { File.Delete(jar); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
             bool cleanup;
             lock (_gate) { _cancel = null; cleanup = Canceled; }
             if (cleanup) RemovePartialFiles();
             Changed?.Invoke();
+        }
+    }
+
+    private async Task<(int ExitCode, string Failure, bool RetryAnonymous)> RunExtractorAsync(VideoEngine.Tools tools, bool useCookies, CancellationToken ct)
+    {
+        if (VideoAudioFormat.IsAudio(_output) && tools.Ffmpeg is null) throw new IOException("Missing audio encoder");
+        string? jar = null;
+        try
+        {
+            var prefix = VideoSources.FileStem(_title) + " [" + _key + "].source";
+            var start = new ProcessStartInfo(tools.Downloader)
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8, WorkingDirectory = _directory
+            };
+            var args = start.ArgumentList;
+            foreach (var a in new[] { "--ignore-config", "--no-plugin-dirs", "--no-playlist", "--playlist-items", "1", "--no-color", "--encoding", "utf-8", "--newline", "--windows-filenames",
+                "--no-overwrites", "--continue", "--concurrent-fragments", "8", "--socket-timeout", "30", "--retries", "3", "--fragment-retries", "3",
+                "--progress", "--progress-template", "download:SOL_PROGRESS:%(progress)j", "--print", "after_move:SOL_FILE:%(filepath)j",
+                "--no-simulate", "--output", prefix + ".%(ext)s", "--format", VideoAudioFormat.IsAudio(_output) ? VideoAudioFormat.Selector : VideoQualitySelection.Selector(_adaptQuality ? 0 : _height, tools.Ffmpeg is not null),
+                "--referer", _referer }) args.Add(a);
+            if (!VideoAudioFormat.IsAudio(_output))
+            {
+                var sort = _adaptQuality && _height > 0 ? $"height:{_height},vcodec:h264,acodec:aac,ext:mp4:m4a" : "vcodec:h264,acodec:aac,ext:mp4:m4a";
+                args.Add("--format-sort"); args.Add(sort);
+                if (tools.Ffmpeg is not null) { args.Add("--merge-output-format"); args.Add("mp4"); }
+            }
+            args.Add("--match-filters"); args.Add("!is_live & !is_upcoming & !has_drm");
+            if (!string.IsNullOrWhiteSpace(_userAgent)) { args.Add("--user-agent"); args.Add(_userAgent); }
+            if (VideoSources.OriginOf(_referer) is { } origin) { args.Add("--add-header"); args.Add("Origin:" + origin); }
+            if (TransferLimiter.Global.BytesPerSecond is var rate && rate > 0) { args.Add("--limit-rate"); args.Add(rate.ToString()); }
+            if (tools.Ffmpeg is not null) { args.Add("--ffmpeg-location"); args.Add(Path.GetDirectoryName(tools.Ffmpeg)!); }
+            if (tools.Runtime is not null) { args.Add("--js-runtimes"); args.Add("deno:" + tools.Runtime); }
+            if (useCookies && _cookies.Count > 0)
+            {
+                jar = Path.Combine(_toolsRoot, "cookies-" + Guid.NewGuid().ToString("N") + ".txt");
+                await File.WriteAllTextAsync(jar, VideoCookie.Jar(_cookies), ct);
+                args.Add("--cookies"); args.Add(jar);
+            }
+            args.Add("--"); args.Add(_url);
+            Phase = "download"; Changed?.Invoke();
+            _engineOutput = null;
+            using var process = Process.Start(start) ?? throw new IOException("Engine start");
+            using var registration = ct.Register(() => { try { process.Kill(entireProcessTree: true); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } });
+            var errors = DrainErrorsAsync(process.StandardError, useCookies, ct);
+            while (await process.StandardOutput.ReadLineAsync(ct) is { } line) ReadProgress(line);
+            await process.WaitForExitAsync(ct);
+            var (failure, retryAnonymous) = await errors;
+            return (process.ExitCode, failure, retryAnonymous);
+        }
+        finally
+        {
+            if (jar is not null) { try { File.Delete(jar); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
         }
     }
 
@@ -218,7 +240,9 @@ public sealed partial class VideoDownload(string url, string referer, string tit
     {
         try
         {
-            foreach (var file in Directory.Exists(_directory) ? Directory.GetFiles(_directory, "*" + _key + "*") : []) File.Delete(file);
+            if (!Directory.Exists(_directory)) return;
+            foreach (var file in Directory.GetFiles(_directory, "*" + _key + "*")) File.Delete(file);
+            foreach (var dir in Directory.GetDirectories(_directory, "*" + _key + "*")) Directory.Delete(dir, recursive: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
@@ -248,36 +272,24 @@ public sealed partial class VideoDownload(string url, string referer, string tit
 
     private static long Number(JsonElement root, string key) => root.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var n) ? Math.Max(0, n) : 0;
 
-    private async Task<string> DrainErrorsAsync(StreamReader reader, CancellationToken ct)
+    private async Task<(string Failure, bool RetryAnonymous)> DrainErrorsAsync(StreamReader reader, bool usedCookies, CancellationToken ct)
     {
         var failure = "failed";
+        bool needsSignIn = false, sessionRefused = false;
         while (await reader.ReadLineAsync(ct) is { } line)
         {
-            if (line.StartsWith("SOL_PROGRESS:")) ReadProgress(line);
-            else if (VideoAudioFormat.IsAudio(_output) && (line.Contains("matches no streams", StringComparison.OrdinalIgnoreCase)
+            if (line.StartsWith("SOL_PROGRESS:")) { ReadProgress(line); continue; }
+            if (YouTubeRetryPolicy.NeedsSignIn(line)) needsSignIn = true;
+            if (YouTubeRetryPolicy.ShouldRetryWithoutCookies(_url, usedCookies, line)) sessionRefused = true;
+            if (VideoAudioFormat.IsAudio(_output) && (line.Contains("matches no streams", StringComparison.OrdinalIgnoreCase)
                 || line.Contains("does not contain any stream", StringComparison.OrdinalIgnoreCase)
                 || line.Contains("no audio", StringComparison.OrdinalIgnoreCase))) failure = "audioMissing";
             else if (line.Contains("DRM", StringComparison.OrdinalIgnoreCase)) failure = "protected";
             else if (line.Contains("403") || line.Contains("401") || line.Contains("sign in", StringComparison.OrdinalIgnoreCase)) failure = "auth";
         }
-        return failure;
-    }
-}
-
-public sealed record VideoCookie(string Domain, string Path, bool Secure, long Expires, string Name, string Value)
-{
-    public static System.Net.CookieContainer Container(IEnumerable<VideoCookie> cookies)
-    {
-        var jar = new System.Net.CookieContainer();
-        foreach (var c in cookies)
-        {
-            try { jar.Add(new System.Net.Cookie(c.Name, c.Value, c.Path, c.Domain) { Secure = c.Secure }); }
-            catch (System.Net.CookieException) { }
-        }
-        return jar;
+        return (failure, sessionRefused && !needsSignIn);
     }
 
-    public static string Jar(IEnumerable<VideoCookie> cookies) => "# Netscape HTTP Cookie File\n" + string.Join("\n", cookies
-        .Where(c => !(c.Domain + c.Path + c.Name + c.Value).Any(ch => ch is '\r' or '\n' or '\t'))
-        .Select(c => $"{c.Domain}\t{(c.Domain.StartsWith('.') ? "TRUE" : "FALSE")}\t{c.Path}\t{(c.Secure ? "TRUE" : "FALSE")}\t{c.Expires}\t{c.Name}\t{c.Value}")) + "\n";
+    private async Task<string> DrainErrorsAsync(StreamReader reader, CancellationToken ct) =>
+        (await DrainErrorsAsync(reader, usedCookies: false, ct)).Failure;
 }

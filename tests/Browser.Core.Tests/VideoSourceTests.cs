@@ -44,6 +44,8 @@ public class VideoSourceTests
         Assert.DoesNotContain('%', VideoSources.FileStem("../%(filepath)s:video"));
         Assert.Equal(0, new Settings { VideoQuality = 1234 }.VideoQuality);
         Assert.Equal(2160, new Settings { VideoQuality = 2160 }.VideoQuality);
-        Assert.Equal("bv*[height=720]+ba/b[height=720]", VideoQualitySelection.Selector(720, true));
+        var selector = VideoQualitySelection.Selector(720, true);
+        Assert.StartsWith("bv*[height=720][vcodec^=avc]+ba[acodec^=mp4a]/", selector);
+        Assert.EndsWith("/bv*[height=720]+ba/b[height=720]", selector);
     }
 }

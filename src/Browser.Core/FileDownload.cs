@@ -24,37 +24,81 @@ public interface IBackgroundDownload
 
 /// <summary>
 /// Un fichier quelconque téléchargé à plusieurs connexions (voir <see cref="SegmentedTransfer"/>), avec la session du
-/// site (cookies, référent, agent). Écrit d'abord « .part », puis prend le nom choisi une fois complet.
+/// site (cookies, référent, agent). Écrit d'abord « .part » clairsemé, puis prend le nom choisi une fois complet.
+/// Peut être restauré en pause après un redémarrage du navigateur si son plan existe encore sur disque.
 /// </summary>
-public sealed class FileDownload(string url, string resultPath, string? referer, string userAgent, IReadOnlyList<VideoCookie> cookies) : IBackgroundDownload
+public sealed class FileDownload : IBackgroundDownload
 {
     private readonly object _gate = new();
-    private readonly string _url = url;
-    private readonly string _targetPath = resultPath;
-    private readonly string? _referer = referer;
-    private readonly string _userAgent = userAgent;
-    private readonly IReadOnlyList<VideoCookie> _cookies = cookies;
+    private readonly string _url;
+    private readonly string _targetPath;
+    private readonly string? _referer;
+    private readonly string _userAgent;
+    private readonly IReadOnlyList<VideoCookie> _cookies;
     private CancellationTokenSource? _cancel;
     private Task? _running;
     private bool _resuming;
+
+    public FileDownload(string url, string resultPath, string? referer, string userAgent, IReadOnlyList<VideoCookie> cookies)
+    {
+        (_url, _targetPath, _referer, _userAgent, _cookies) = (url, resultPath, referer, userAgent, cookies);
+        ResultFilePath = resultPath;
+    }
+
+    public static bool CanRestore(string resultPath)
+    {
+        var part = resultPath + ".part";
+        var planPath = SegmentedTransfer.PlanPath(part);
+        if (!File.Exists(part) || !File.Exists(planPath)) return false;
+        try
+        {
+            var plan = SegmentPlan.FromJson(File.ReadAllText(planPath));
+            return plan is not null && new FileInfo(part).Length == plan.Total && plan.Done < plan.Total;
+        }
+        catch (IOException) { return false; }
+    }
+
+    public static FileDownload? RestorePaused(string url, string resultPath, string? referer, string userAgent)
+    {
+        if (!CanRestore(resultPath)) return null;
+        try
+        {
+            var part = resultPath + ".part";
+            var plan = SegmentPlan.FromJson(File.ReadAllText(SegmentedTransfer.PlanPath(part)));
+            if (plan is null) return null;
+            var restored = new FileDownload(url, resultPath, referer, userAgent, [])
+            {
+                State = "Interrupted",
+                Phase = "paused",
+                Paused = true,
+                BytesReceived = plan.Done,
+                TotalBytesToReceive = plan.Total,
+            };
+            return restored;
+        }
+        catch (IOException) { return null; }
+    }
 
     public event Action? Changed;
     public string State { get; private set; } = "InProgress";
     public string Phase { get; private set; } = "parallel:0";
     public long BytesReceived { get; private set; }
     public long TotalBytesToReceive { get; private set; }
-    public string ResultFilePath { get; private set; } = resultPath;
+    public string ResultFilePath { get; private set; }
     public bool Paused { get; private set; }
     public bool Canceled { get; private set; }
     public bool CanResume => State == "Interrupted" && !Canceled && (Paused || File.Exists(SegmentedTransfer.PlanPath(Part)));
     public string? RetryUrl => _url;
+    public string? Referer => _referer;
+    public string UserAgent => _userAgent;
+    public HashCheckStatus HashStatus { get; private set; }
     private string Part => _targetPath + ".part";
 
     public void Start()
     {
         lock (_gate)
         {
-            if (_running is not null || Canceled) return;
+            if (_running is not null || Canceled || State != "InProgress") return;
             _running = Task.Run(RunAsync);
         }
     }
@@ -69,6 +113,15 @@ public sealed class FileDownload(string url, string resultPath, string? referer,
             cancel = _cancel;
         }
         try { cancel?.Cancel(); } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Attend brièvement la fin du transfert interrompu afin que le plan de reprise soit écrit sur disque.</summary>
+    public void WaitStopped(TimeSpan timeout)
+    {
+        Task? running;
+        lock (_gate) running = _running;
+        if (running is not null && !running.IsCompleted)
+            try { running.Wait(timeout); } catch { }
     }
 
     public void Cancel()
@@ -110,14 +163,8 @@ public sealed class FileDownload(string url, string resultPath, string? referer,
                 _running = Task.Run(RunAsync);
             }
         }
-        catch
-        {
-            // RunAsync capture déjà ses exceptions ; ne jamais laisser échapper une erreur d'une méthode async void.
-        }
-        finally
-        {
-            lock (_gate) _resuming = false;
-        }
+        catch { /* RunAsync capture déjà ses exceptions. */ }
+        finally { lock (_gate) _resuming = false; }
     }
 
     private async Task RunAsync()
@@ -133,8 +180,15 @@ public sealed class FileDownload(string url, string resultPath, string? referer,
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_targetPath)!);
             Phase = "parallel:0"; Changed?.Invoke();
-            await SegmentedTransfer.RunAsync(http, Request, Part, (bytes, total) => { BytesReceived = bytes; TotalBytesToReceive = total; Changed?.Invoke(); },
-                cancellation.Token, connections: n => { Phase = "parallel:" + n; Changed?.Invoke(); });
+            var options = new TransferOptions(ExpectedFileName: _targetPath);
+            var transfer = await SegmentedTransfer.RunAsync(http, Request, Part,
+                (bytes, total) => { BytesReceived = bytes; TotalBytesToReceive = total; Changed?.Invoke(); },
+                cancellation.Token,
+                accept: null,
+                connections: n => { Phase = "parallel:" + n; Changed?.Invoke(); },
+                parts: SegmentedTransfer.Connections,
+                options: options);
+            HashStatus = transfer.HashStatus;
             lock (_gate) if (Canceled || Paused) throw new OperationCanceledException();
             var finalPath = MoveToAvailable(_targetPath);
             MarkOfTheWeb.Apply(finalPath);
@@ -182,7 +236,6 @@ public sealed class FileDownload(string url, string resultPath, string? referer,
         }
     }
 
-    // Le moteur a réservé ce nom, mais un fichier du même nom a pu apparaître depuis.
     private static string Available(string path)
     {
         if (!File.Exists(path)) return path;
@@ -192,7 +245,7 @@ public sealed class FileDownload(string url, string resultPath, string? referer,
 
     private void RemovePartial()
     {
-        foreach (var file in new[] { Part, SegmentedTransfer.PlanPath(Part) })
+        foreach (var file in new[] { Part, SegmentedTransfer.PlanPath(Part), SegmentedTransfer.PlanPath(Part) + ".tmp" })
             try { File.Delete(file); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }

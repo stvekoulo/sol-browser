@@ -29,7 +29,8 @@ public static class VideoQualitySelection
     public static string Selector(int height, bool merge)
     {
         var resolution = height > 0 ? $"[height={height}]" : "";
-        return merge ? $"bv*{resolution}+ba/b{resolution}"
+        return merge
+            ? $"bv*{resolution}[vcodec^=avc]+ba[acodec^=mp4a]/bv*{resolution}[vcodec^=avc]+ba/b{resolution}[ext=mp4][vcodec^=avc][acodec^=mp4a]/bv*{resolution}+ba/b{resolution}"
             : $"b{resolution}[ext=mp4][vcodec^=avc1][acodec^=mp4a]/b{resolution}";
     }
 }

@@ -92,14 +92,24 @@ public sealed partial class BrowserController
     {
         if (AppPaths.Private) return;
         foreach (var saved in JsonFileStore.Load<List<SavedDownload>>(DownloadsFile).Where(s => s is { Path.Length: > 0 }).Take(100).Reverse())
+        {
+            if (!saved.Completed && saved.Parallel && saved.Uri is { Length: > 0 }
+                && FileDownload.RestorePaused(saved.Uri, saved.Path, saved.Referer, saved.UserAgent ?? "") is { } restored)
+            {
+                AddVideoDownload("", restored, start: false);
+                continue;
+            }
             _downloads.Insert(0, ($"d{++_downloadCounter}", new DownloadOperation(saved), "", false));
+        }
     }
 
     private void SaveDownloadHistory()
     {
         if (AppPaths.Private) return;
         JsonFileStore.Save(DownloadsFile, _downloads
-            .Where(d => !d.IsPrivate && !_canceledDownloads.Contains(d.Id) && !DownloadPending(d.Id, d.Op) && d.Op.State != CoreWebView2DownloadState.InProgress)
+            .Where(d => !d.IsPrivate && !_canceledDownloads.Contains(d.Id)
+                && ((!DownloadPending(d.Id, d.Op) && d.Op.State != CoreWebView2DownloadState.InProgress)
+                    || (d.Op.Job is FileDownload fd && !fd.Canceled && (fd.Paused || fd.CanResume))))
             .Take(100).Select(d => d.Op.Save()).ToList());
     }
 
@@ -158,6 +168,7 @@ public sealed partial class BrowserController
                 var entry = _downloads.First(d => d.Id == id);
                 if (_tabs.Tabs.Count > 1 && _pages.CoreOf(entry.TabId) is { CanGoBack: false, Source: "about:blank" }) Close(entry.TabId);
                 ReleaseClosedTabView(entry.TabId);
+                SaveDownloadHistory();
                 if (!AppPaths.Private && entry.IsPrivate && !_tabs.Tabs.Any(t => t.Private)) PurgeFinishedPrivateDownloads();
             }
         }

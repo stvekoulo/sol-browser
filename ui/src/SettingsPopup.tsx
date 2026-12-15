@@ -92,6 +92,23 @@ export default function SettingsPopup({
         </p>
       </div>
 
+      <div className="theme-row" hidden={settingsSection !== 'general'}>
+        <span className="row-title">{t('Limite de vitesse des téléchargements', 'Download speed limit')}</span>
+        <SolSelect
+          id="download-speed-limit"
+          label={t('Limite de vitesse des téléchargements', 'Download speed limit')}
+          value={Math.max(0, [0, 1024, 2048, 5120, 10240, 25600, 51200].indexOf(content.downloadSpeedLimit ?? 0))}
+          options={[t('Illimitée', 'Unlimited'), t('1 Mo/s', '1 MB/s'), t('2 Mo/s', '2 MB/s'), t('5 Mo/s', '5 MB/s'), t('10 Mo/s', '10 MB/s'), t('25 Mo/s', '25 MB/s'), t('50 Mo/s', '50 MB/s')]}
+          onChange={index => send({ type: 'settings.set', id: 'downloadSpeedLimit', index: [0, 1024, 2048, 5120, 10240, 25600, 51200][index] })}
+        />
+        <p className="row-hint">
+          {t(
+            'S’applique immédiatement aux téléchargements accélérés, aux vidéos et aux flux HLS.',
+            'Applies immediately to accelerated downloads, videos, and HLS streams.',
+          )}
+        </p>
+      </div>
+
       <div className="theme-row settings-scale" hidden={settingsSection !== 'general'}>
         <div className="settings-scale-heading">
           <span className="row-title">{t('Zoom des pages', 'Page zoom')}</span>

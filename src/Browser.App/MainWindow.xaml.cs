@@ -55,6 +55,7 @@ public sealed partial class MainWindow : Window
     {
         DebugLog.Write("startup.init");
         var settings = _settings;
+        TransferLimiter.Global.SetLimit(settings.DownloadSpeedLimitKbps * 1024L);
         if (settings.ApplyFanDefault()) JsonFileStore.Save(AppPaths.Settings, settings);
         if (settings.Font == "custom") settings.Font = "sf"; // ancien nom du choix « SF Pro »
         var blur = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "inject", "blur.js"));
@@ -140,9 +141,9 @@ public sealed partial class MainWindow : Window
         WireGestures();
 
         DebugLog.Write("startup.wired");
+        dock.Hide();
         await bridge.InitAsync(uiFolder, _controller.Execute);
         DebugLog.Write("startup.bridge.ready");
-        dock.Hide();
     }
 
     private void WireUiShortcutFallback()

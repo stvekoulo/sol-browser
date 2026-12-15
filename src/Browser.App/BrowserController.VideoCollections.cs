@@ -81,8 +81,9 @@ public sealed partial class BrowserController
                 var referer = item.Referer ?? picker.Url;
                 var cookies = await _pages.VideoCookiesAsync(id, item.Url, referer);
                 if (_closingWindow || _videoPicker != picker || core.Source != picker.Url || _pages.VideoProtected(id)) return;
+                var userAgent = core.Settings.UserAgent;
                 jobs.Add(new(item.Url, referer, $"{item.Position:D3} - {item.Title}", folder, Path.Combine(AppPaths.BaseDir, "tools", "video"),
-                    cookies, height, item.Direct, adaptQuality: true, output: output));
+                    cookies, height, item.Direct, adaptQuality: true, output: output, userAgent: userAgent, isHls: VideoSources.Kind(item.Url) == "hls"));
             }
             HidePopup();
             // Each selected video has its own pause/resume/cancel and failure state. Two run at a time.
@@ -94,17 +95,22 @@ public sealed partial class BrowserController
         finally { _startingVideo = false; }
     }
 
-    private void AddVideoDownload(string id, IBackgroundDownload job)
+    private void AddVideoDownload(string id, IBackgroundDownload job, bool start = true)
     {
         _videoJobs.Add(job);
         var downloadId = "v" + Guid.NewGuid().ToString("N");
         var operation = new DownloadOperation(job);
-        var isPrivate = IsPrivateTab(id);
+        var isPrivate = id.Length > 0 && IsPrivateTab(id);
+        if (!start && job.Paused) _pausedDownloads.Add(downloadId);
         _downloads.Insert(0, (downloadId, operation, id, isPrivate));
         job.Changed += () => _window.DispatcherQueue.TryEnqueue(() =>
         {
             if (_closingWindow) return;
-            if (DownloadPending(downloadId, operation)) _finishedAt.Remove(downloadId);
+            if (DownloadPending(downloadId, operation))
+            {
+                _finishedAt.Remove(downloadId);
+                if (job is FileDownload fd && fd.Paused) SaveDownloadHistory();
+            }
             else
             {
                 if (operation.State == Microsoft.Web.WebView2.Core.CoreWebView2DownloadState.Completed || _canceledDownloads.Contains(downloadId))
@@ -120,6 +126,6 @@ public sealed partial class BrowserController
             }
             DownloadsChanged(throttle: operation.State == Microsoft.Web.WebView2.Core.CoreWebView2DownloadState.InProgress);
         });
-        job.Start();
+        if (start) job.Start();
     }
 }

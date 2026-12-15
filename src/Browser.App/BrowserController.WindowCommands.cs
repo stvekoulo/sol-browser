@@ -63,6 +63,7 @@ public sealed partial class BrowserController
                         _window.Activate();
                         Win32Interop.SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(_window));
                     }));
+                    UpdateDock();
                 }
                 foreach (var tabId in _favicons.Keys) PostFavicon(tabId);
                 break;

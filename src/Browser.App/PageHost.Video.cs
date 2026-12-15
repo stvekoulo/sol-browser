@@ -64,14 +64,15 @@ public sealed partial class PageHost
                 if (!_videos.TryGetValue(id, out var page) || page.Url != core.Source) _videos[id] = page = new(core.Source);
                 page.Protected = true; VideoCatalogChanged(id); return;
             }
+            var isAudio = data.TryGetProperty("audio", out var audioProp) && audioProp.ValueKind == JsonValueKind.True;
             if (data.TryGetProperty("src", out var src) && src.ValueKind == JsonValueKind.String && src.GetString() is { } url
-                && VideoSources.Kind(url) is { } kind)
+                && (VideoSources.Kind(url) ?? (isAudio && VideoSources.IsHttp(url) ? "file" : null)) is { } kind)
             {
                 AddVideo(id, core, url, kind, e.Source);
                 if (kind == "file" && _videos.TryGetValue(id, out var page))
                 {
                     var height = data.TryGetProperty("height", out var h) && h.TryGetInt32(out var n) ? Math.Clamp(n, 0, 16384) : 0;
-                    page.Variants["file:" + url] = new("file:" + url, url, height, "file", height > 0 ? $"{height}p" : "Vidéo");
+                    page.Variants["file:" + url] = new("file:" + url, url, height, "file", height > 0 ? $"{height}p" : isAudio ? "Audio" : "Vidéo");
                 }
             }
             ReadPlayerTracks(id, core, data);
@@ -82,20 +83,34 @@ public sealed partial class PageHost
         catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException or COMException) { }
     }
 
-    public void UseSelectedVideo(string id, CoreWebView2 core, string url)
+    public VideoSource? UseSelectedVideo(string id, CoreWebView2 core, string url)
     {
-        if (VideoSources.Kind(url) is { } kind) AddVideo(id, core, url, kind);
-        AddVideo(id, core, core.Source, "page");
+        VideoSource? chosen = null;
+        if (VideoSources.Kind(url) is { } kind)
+        {
+            chosen = AddVideo(id, core, url, kind, core.Source);
+            if (kind == "file" && _videos.TryGetValue(id, out var page))
+                page.Variants["file:" + url] = new("file:" + url, url, 0, "file", "Vidéo");
+        }
+        else if (VideoSources.IsHttp(url) && !string.Equals(url, core.Source, StringComparison.Ordinal))
+        {
+            chosen = AddVideo(id, core, url, "page", core.Source);
+        }
+        var fallback = AddVideo(id, core, core.Source, "page");
+        return chosen ?? fallback;
     }
 
-    private void AddVideo(string id, CoreWebView2 core, string url, string kind, string? referer = null)
+    private VideoSource? AddVideo(string id, CoreWebView2 core, string url, string kind, string? referer = null)
     {
-        if (!VideoSources.IsHttp(core.Source) || new Uri(core.Source).Host is "start.sol" or "ui.navigateur" || !VideoSources.IsHttp(url)) return;
+        if (!VideoSources.IsHttp(core.Source) || new Uri(core.Source).Host is "start.sol" or "ui.navigateur" || !VideoSources.IsHttp(url)) return null;
         if (!_videos.TryGetValue(id, out var page) || page.Url != core.Source) _videos[id] = page = new(core.Source);
-        if (page.Sources.Count >= 30 || page.Sources.Any(s => s.Url == url)) return;
+        if (page.Sources.FirstOrDefault(s => s.Url == url) is { } existing) return existing;
+        if (page.Sources.Count >= 30) return null;
         var label = kind switch { "hls" => "HLS", "dash" => "DASH", "page" => "Automatique", _ => Path.GetExtension(new Uri(url).AbsolutePath).TrimStart('.').ToUpperInvariant() };
-        page.Sources.Add(new(Guid.NewGuid().ToString("N"), url, kind, label.Length > 0 ? label : "Vidéo", VideoSources.IsHttp(referer ?? "") ? referer : core.Source));
+        var added = new VideoSource(Guid.NewGuid().ToString("N"), url, kind, label.Length > 0 ? label : "Vidéo", VideoSources.IsHttp(referer ?? "") ? referer : core.Source);
+        page.Sources.Add(added);
         VideoCatalogChanged(id);
+        return added;
     }
 
     public async Task<IReadOnlyList<VideoCookie>> VideoCookiesAsync(string id, string url, string? referer = null)

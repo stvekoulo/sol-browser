@@ -47,7 +47,8 @@ public sealed partial class BrowserController
             var source = _pages.VideosOf(id).OrderBy(s => s.Kind == "page" ? 1 : 0).FirstOrDefault();
             if (source is null) return;
             var cookies = await _pages.VideoCookiesAsync(id, source.Url, source.Referer);
-            var heights = await Task.Run(() => VideoProbe.InspectAsync(source.Url, source.Referer ?? document, Path.Combine(AppPaths.BaseDir, "tools", "video"), cookies, _ => { }, cancel.Token));
+            var userAgent = _pages.CoreOf(id)?.Settings.UserAgent;
+            var heights = await Task.Run(() => VideoProbe.InspectAsync(source.Url, source.Referer ?? document, Path.Combine(AppPaths.BaseDir, "tools", "video"), cookies, _ => { }, cancel.Token, userAgent));
             if (!_closingWindow && !cancel.IsCancellationRequested) _pages.CacheVideoQualities(id, document, source, heights);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or System.Net.Http.HttpRequestException or JsonException

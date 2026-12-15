@@ -13,19 +13,35 @@ public sealed partial class PageHost
     {
         if (!settings.VideoDownloads || !_videos.TryGetValue(id, out var page) || Core(id)?.Source != page.Url) return [];
         var result = page.Variants.Values.ToList();
+        var scored = new List<(VideoVariant Variant, bool H264)>();
+        foreach (var variant in result) scored.Add((variant, true));
         foreach (var track in page.Tracks.Values.Where(t => !t.Audio && t.Height > 0))
         {
             var resolved = page.Resolved.GetValueOrDefault(track.Id);
             var url = resolved ?? track.Url;
             if (!VideoSources.IsHttp(url)) url = page.Url;
-            var audio = page.Tracks.Values.Where(t => t.Audio && track.Mime.Contains("video-only")).OrderByDescending(t => t.Mime.Contains("mp4") == track.Mime.Contains("mp4"))
+            var h264 = IsCompatibleH264(track.Mime);
+            var audio = page.Tracks.Values.Where(t => t.Audio && track.Mime.Contains("video-only"))
+                .OrderByDescending(t => t.Mime.Contains("mp4a", StringComparison.OrdinalIgnoreCase) || t.Mime.Contains("audio/mp4", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(t => page.Resolved.ContainsKey(t.Id) || !t.Resolve)
                 .FirstOrDefault(t => page.Resolved.ContainsKey(t.Id) || !t.Resolve);
             var audioUrl = audio is null ? null : page.Resolved.GetValueOrDefault(audio.Id, audio.Url);
-            result.Add(new("player:" + track.Id, url, track.Height, "file", $"{track.Height}p", audioUrl,
-                resolved is null && track.Resolve || track.Mime.Contains("video-only") && audioUrl is null, track.Id));
+            scored.Add((new("player:" + track.Id, url, track.Height, "file", $"{track.Height}p", audioUrl,
+                resolved is null && track.Resolve || track.Mime.Contains("video-only") && audioUrl is null, track.Id), h264));
         }
-        return result.OrderByDescending(v => v.Height).ThenBy(v => v.NeedsResolver).DistinctBy(v => (v.Height, v.Kind)).Take(80).ToArray();
+        return scored.OrderByDescending(v => v.Variant.Height)
+            .ThenByDescending(v => v.H264)
+            .ThenBy(v => v.Variant.NeedsResolver)
+            .Select(v => v.Variant)
+            .DistinctBy(v => (v.Height, v.Kind)).Take(80).ToArray();
     }
+
+    private static bool IsCompatibleH264(string mime) =>
+        mime.Contains("avc1", StringComparison.OrdinalIgnoreCase)
+        || (mime.Contains("video/mp4", StringComparison.OrdinalIgnoreCase)
+            && !mime.Contains("av01", StringComparison.OrdinalIgnoreCase)
+            && !mime.Contains("vp09", StringComparison.OrdinalIgnoreCase)
+            && !mime.Contains("vp9", StringComparison.OrdinalIgnoreCase));
 
     private void VideoCatalogChanged(string id)
     {

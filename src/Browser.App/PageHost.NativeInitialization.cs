@@ -70,6 +70,11 @@ public sealed partial class PageHost
         await WireWebAppsAsync(tab.Id, core);
         await WireVideoAsync(tab.Id, core);
         await WireRealtimeMediaAsync(tab.Id, core);
+        core.FrameCreated += (_, e) => e.Frame.WebMessageReceived += (_, m) =>
+        {
+            if (m.WebMessageAsJson.StartsWith("\"{\\\"sol\\\":\\\"fan\\\"", StringComparison.Ordinal))
+                ReportFan(tab.Id, view, m.TryGetWebMessageAsString(), m.Source, fromFrame: true);
+        };
         core.SetVirtualHostNameToFolderMapping("start.sol", Path.Combine(AppContext.BaseDirectory, "ui"), CoreWebView2HostResourceAccessKind.Deny);
         core.WebMessageReceived += (_, e) =>
         {

@@ -3,14 +3,12 @@
 // ui/licenses/bencho-MIT.txt). Icônes : tracés de Lucide (ISC). Isolé dans un Shadow DOM fermé : la page ne peut ni
 // le styler ni le lire. Chaque message porte une clé que Sol a écrite dans ce script : une page ne peut pas l'imiter.
 (() => {
-  if (window.top !== window || window.__solFan || location.hostname === 'start.sol') return;
-  const KEY = '__SOL_FAN_KEY__';
-  const webview = window.chrome?.webview;
+  if (window.__solFan || location.hostname === 'start.sol') return;
+  const sub = window.top !== window, KEY = '__SOL_FAN_KEY__', webview = window.chrome?.webview;
   if (!webview) return;
   window.__solFan = true;
   const post = webview.postMessage.bind(webview), stringify = JSON.stringify, assign = Object.assign, createNull = Object.create;
-  let config = /*__SOL_FAN_SETTINGS__*/null || { enabled: true, trigger: 2 };
-  let pending = null, openTimer = 0;
+  let config = /*__SOL_FAN_SETTINGS__*/null || { enabled: true, trigger: 2 }, pending = null, openTimer = 0;
   const cancelOpen = () => { clearTimeout(openTimer); openTimer = 0; pending = null; };
   webview.addEventListener('message', e => {
     if (e.data?.event !== 'fan-settings') return;
@@ -68,11 +66,29 @@
      Un lien seulement s'il a l'allure d'une carte : un lien dans une phrase garde la barre de sélection et le clic
      droit, sinon chaque paragraphe se couvrirait de boutons. */
   const web = u => /^https?:/i.test(u || '');
+  const vEmbed = /youtube|youtu\.be|vimeo|dailymotion|twitch|rumble|odysee|peertube|streamable|wistia|loom|tiktok|instagram|facebook|bilibili|jwplatform|brightcove|cloudflarestream|mux\.com|bunny|mediadelivery|embed|player|video/i;
+  const isVid = n => !!n && (n.tagName === 'VIDEO' && n.offsetWidth >= 120 && n.offsetHeight >= 70
+    || !sub && n.tagName === 'IFRAME' && n.offsetWidth >= 200 && n.offsetHeight >= 112 && web(n.src) && (vEmbed.test(n.src) || n.allowFullscreen || /\bfullscreen\b/i.test(n.getAttribute('allow') || '')));
+  const videoUrl = el => el.tagName === 'IFRAME' ? el.src : ([el.currentSrc, el.src, ...[...el.querySelectorAll('source')].map(s => s.src)].find(web) || location.href);
+  const hitVid = (root, x, y, d) => {
+    for (const n of root.elementsFromPoint?.(x, y) || []) {
+      if (isVid(n)) return n;
+      if (d < 3 && n.shadowRoot) { const inner = hitVid(n.shadowRoot, x, y, d + 1); if (inner) return inner; }
+    }
+    return null;
+  };
+  const videoAt = (el, x, y) => {
+    if (config.video === false) return null;
+    const direct = el instanceof Element ? el.closest?.('video') : null;
+    const v = isVid(direct) ? direct : x == null ? null : hitVid(document, x, y, 0);
+    return v ? { el: v, kind: 'video' } : null;
+  };
   const kindOf = (el, explicit = false) => {
     if (!(el instanceof Element) || el.closest('input,textarea,[contenteditable]:not([contenteditable="false"])')) return null;
     for (let n = el, depth = 0; n && n !== document.body && depth < 6; n = n.parentElement, depth++) {
+      if (config.video !== false && isVid(n)) return { el: n, kind: 'video' };
+      if (sub) continue;
       if (n.tagName === 'PRE' && n.offsetHeight >= 48) return { el: n, kind: 'code' };
-      if (config.video !== false && n.tagName === 'VIDEO' && n.offsetWidth >= 120 && n.offsetHeight >= 70) return { el: n, kind: 'video' };
       if (n.tagName === 'IMG' && n.offsetWidth >= 120 && n.offsetHeight >= 90 && web(n.currentSrc || n.src)) return { el: n, kind: 'image' };
       if (n.tagName === 'A' && web(n.href) && (explicit || n.offsetWidth >= 140 && n.offsetHeight >= 56)) return { el: n, kind: 'link' };
     }
@@ -95,7 +111,7 @@
     : kind === 'link'
     ? [['preview', T('Aperçu du lien', 'Preview link'), el.href], ['tab', T('Ouvrir dans un nouvel onglet', 'Open in a new tab'), el.href], ['split', T('Ouvrir en vue scindée', 'Open in split view'), el.href]]
     : kind === 'video'
-      ? [['download', T('Télécharger la vidéo…', 'Download video…'), web(el.currentSrc || el.src) ? el.currentSrc || el.src : location.href], ['link', T('Copier le lien vidéo', 'Copy video link'), web(el.currentSrc || el.src) ? el.currentSrc || el.src : location.href], ['more', T('Plus d’actions…', 'More actions…'), web(el.currentSrc || el.src) ? el.currentSrc || el.src : location.href]]
+      ? (() => { const u = videoUrl(el); return [['download', T('Télécharger la vidéo…', 'Download video…'), u], ['link', T('Copier le lien vidéo', 'Copy video link'), u], ['more', T('Plus d’actions…', 'More actions…'), u]]; })()
     : kind === 'image'
       ? [['download', T("Télécharger l'image en haute qualité", 'Download full-quality image'), bestImage(el)], ['copy', T("Copier l'image", 'Copy image'), bestImage(el)], ['tab', T("Ouvrir l'image", 'Open image'), bestImage(el)]]
       : [['copy', T('Copier le code', 'Copy code'), el.innerText], ['explain', T('Expliquer avec Sol AI', 'Explain with Sol AI'), el.innerText], ['note', T('Ajouter à une note', 'Add to a note'), el.innerText]];
@@ -174,7 +190,7 @@
   const clearDismissal = () => { dismissed = false; removeEventListener('pointermove', resumePointer, true); };
   const resumePointer = e => {
     if (!e.isTrusted || e.pointerType === 'touch' || (!e.movementX && !e.movementY)) return;
-    clearDismissal(); const target = kindOf(e.target); if (target) request(target);
+    clearDismissal(); const target = videoAt(e.target, e.clientX, e.clientY) || kindOf(e.target); if (target) request(target);
   };
   const dismiss = () => {
     dismissed = true; hide();
@@ -223,13 +239,12 @@
   const leave = () => { if (current && !hideTimer) hideTimer = setTimeout(() => { hideTimer = 0; hide(); }, 180); };
 
   /* Ouverture immédiate ; une courte grâce permet de traverser l'espace vers les commandes. */
-  const inside = e => { const p = e.composedPath(); return p.includes(host) || (!!current?.el && p.includes(current.el)); };
+  const inside = e => { const p = e.composedPath(); return p.includes(host) || (!!current?.el && (p.includes(current.el) || current.kind === 'video' && videoAt(e.target, e.clientX, e.clientY)?.el === current.el)); };
   addEventListener('pointerover', e => {
     if (!e.isTrusted || e.pointerType === 'touch' || dismissed || !config.enabled || config.trigger === 2) return;
     if (inside(e)) { clearTimeout(hideTimer); hideTimer = 0; return; }
-    /* l'éventail d'une sélection reste tant que la sélection existe */
     if (current?.kind === 'selection') return;
-    const target = kindOf(e.target);
+    const target = videoAt(e.target, e.clientX, e.clientY) || kindOf(e.target);
     if (!target) { cancelOpen(); leave(); return; }
     request(target);
   }, true);
@@ -242,23 +257,18 @@
   /* ── la sélection : l'éventail s'ouvre tout de suite au coin du texte choisi ──
      Pas dans un champ de saisie : là, le menu contextuel propose déjà Corriger, Reformuler et Traduire. */
   const selected = () => {
-    const s = getSelection();
-    const text = s && !s.isCollapsed ? s.toString().trim() : '';
-    const active = document.activeElement;
+    if (sub) return null;
+    const s = getSelection(), text = s && !s.isCollapsed ? s.toString().trim() : '', active = document.activeElement;
     if (!text || text.length > 50000 || active?.matches?.('input,textarea') || active?.isContentEditable) return null;
     const range = s.getRangeAt(0).cloneRange(), r = range.getBoundingClientRect();
     return r.width || r.height ? { kind: 'selection', range, text } : null;
   };
-  const onSelect = () => {
-    const target = selected();
-    cancelAnimationFrame(selectionFrame); selectionFrame = 0;
-    if (target) request(target); else if (current?.kind === 'selection') hide();
-  };
+  const onSelect = () => { const target = selected(); cancelAnimationFrame(selectionFrame); selectionFrame = 0; if (target) request(target); else if (current?.kind === 'selection') hide(); };
   addEventListener('contextmenu', e => {
     if (!e.isTrusted || !config.enabled || config.trigger !== 2 || e.composedPath().includes(host)) return;
     if (e.target.closest?.('input,textarea,[contenteditable]:not([contenteditable="false"])')) return;
     const selection=selected(),rect=selection?.range.getBoundingClientRect();
-    const target = (rect&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom?selection:null) || kindOf(e.target,true) || document.elementsFromPoint(e.clientX, e.clientY).map(el=>kindOf(el,true)).find(t => t?.kind === 'video'); if (!target) return;
+    const target = (rect&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom?selection:null) || videoAt(e.target, e.clientX, e.clientY) || kindOf(e.target,true); if (!target) return;
     e.preventDefault(); e.stopImmediatePropagation(); show(target);
   }, true);
   addEventListener('pointerdown', e => { if (!e.composedPath().includes(host) && config.trigger === 2) hide(); }, true);
@@ -279,8 +289,7 @@
   function onAction(e) {
     const b = e.target.closest?.('button');
     if (!b || !current || !e.isTrusted || !config.enabled) return;
-    const [action, , value] = current.actions[Number(b.dataset.i)];
-    const r = rectOf(current);
+    const [action, , value] = current.actions[Number(b.dataset.i)], r = rectOf(current);
     post(stringify(assign(createNull(null), { sol: 'fan', key: KEY, kind: current.kind, action, value: String(value).slice(0, 50000),
       x: r.right, y: r.top, ratio: devicePixelRatio, title: document.title, language: document.documentElement.lang || '',
       protectedMedia: current.kind === 'video' && !!current.el.mediaKeys })));

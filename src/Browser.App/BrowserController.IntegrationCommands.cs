@@ -22,6 +22,15 @@ public sealed partial class BrowserController
                     if (_settingsOpen) _popup.Post(SettingsJson());
                     return true;
                 }
+                if (id == "downloadSpeedLimit")
+                {
+                    if (c.Index is not { } kbps || kbps is < 0 or > 1_000_000) return true;
+                    _settings.DownloadSpeedLimitKbps = kbps;
+                    TransferLimiter.Global.SetLimit(kbps * 1024L);
+                    JsonFileStore.Save(AppPaths.Settings, _settings);
+                    if (_settingsOpen) _popup.Post(SettingsJson());
+                    return true;
+                }
                 if (id == "fanTrigger")
                 {
                     if (c.Index is not (0 or 1 or 2)) return true;

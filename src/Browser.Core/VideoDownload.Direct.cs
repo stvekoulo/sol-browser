@@ -7,6 +7,49 @@ public sealed partial class VideoDownload
     private bool CanResolveAgain(Exception error) => _fallbackPage is { } page && page != _url && VideoSources.IsHttp(page)
         && error is HttpRequestException or HttpIOException or InvalidDataException;
 
+    private async Task<bool> TryDownloadHlsAsync(CancellationToken ct)
+    {
+        Directory.CreateDirectory(_directory);
+        var workDir = Path.Combine(_directory, VideoSources.FileStem(_title) + " [" + _key + "].hls");
+        Phase = "download"; BytesReceived = 0; TotalBytesToReceive = 0; Changed?.Invoke();
+        try
+        {
+            var result = await HlsStreamDownload.RunAsync(_url, _referer, _height, VideoAudioFormat.IsAudio(_output),
+                workDir, _cookies, (bytes, total) => { BytesReceived = bytes; TotalBytesToReceive = total; Changed?.Invoke(); }, ct, userAgent: _userAgent);
+            if (result.Outcome == HlsDownloadOutcome.Protected)
+            {
+                lock (_gate) { Phase = "protected"; State = "Interrupted"; }
+                return true;
+            }
+            if (result.Outcome == HlsDownloadOutcome.AuthFailed)
+            {
+                lock (_gate) { Phase = "auth"; State = "Interrupted"; }
+                return true;
+            }
+            if (result.Outcome != HlsDownloadOutcome.Completed || result.VideoPath is null) return false;
+            if (VideoAudioFormat.IsAudio(_output))
+            {
+                var ffmpeg = await VideoEngine.PrepareFfmpegAsync(_toolsRoot, PublishEnginePhase, ct);
+                await EncodeAudioAsync(ffmpeg, result.AudioPath ?? result.VideoPath, ct);
+            }
+            else
+            {
+                await SaveMp4Async(result.VideoPath, result.AudioPath, null, ct);
+            }
+            TryDeleteDirectory(workDir);
+            CompleteOutput();
+            return true;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (UnsupportedVideoConversionException) { throw; }
+        catch (MissingAudioException) { throw; }
+        catch (Exception error) when (error is HttpRequestException or HttpIOException or IOException or InvalidDataException)
+        {
+            TryDeleteDirectory(workDir);
+            return false;
+        }
+    }
+
     private async Task DownloadDirectAsync(CancellationToken ct)
     {
         if (VideoAudioFormat.IsAudio(_output)) { await DownloadDirectAudioAsync(ct); return; }
@@ -71,7 +114,7 @@ public sealed partial class VideoDownload
         return false;
     }
 
-    // Plusieurs connexions par piste, comme IDM : les serveurs vidéo limitent souvent le débit de chacune.
+    // Plusieurs connexions par piste, comme IDM/MDM : sur googlevideo.com, des plages de 10 Mo contournent le bridage.
     private async Task TransferAsync(string source, string path, Action<long, long> progress, CancellationToken ct)
     {
         using var http = SegmentedTransfer.Client(VideoCookie.Container(_cookies));
@@ -79,11 +122,24 @@ public sealed partial class VideoDownload
         {
             var r = new HttpRequestMessage(HttpMethod.Get, source);
             if (Uri.TryCreate(_referer, UriKind.Absolute, out var from) && from.Scheme is "http" or "https") r.Headers.Referrer = from;
+            if (VideoSources.OriginOf(_referer) is { } origin) r.Headers.TryAddWithoutValidation("Origin", origin);
+            if (!string.IsNullOrWhiteSpace(_userAgent)) r.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
             return r;
         }
+        var options = new TransferOptions(
+            MaxRangeSize: YouTubeRetryPolicy.IsGoogleVideo(source) ? YouTubeRetryPolicy.GoogleVideoChunkBytes : 0,
+            ExpectedFileName: ResultFilePath);
         var result = await SegmentedTransfer.RunAsync(http, Request, path, progress, ct,
             accept: mime => !(mime.Contains("html") || mime.Contains("json") || mime.Contains("xml")),
-            parts: _audioUrl is null ? SegmentedTransfer.Connections : SegmentedTransfer.Connections / 2);
+            connections: null,
+            parts: _audioUrl is null ? SegmentedTransfer.Connections : SegmentedTransfer.Connections / 2,
+            options: options);
         if (result.Bytes == 0) throw new InvalidDataException("Empty media");
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 }

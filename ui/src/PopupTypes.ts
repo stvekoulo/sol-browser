@@ -76,6 +76,7 @@ export type Content =
       zoom: number;
       uiScale: number;
       videoQuality: number;
+      downloadSpeedLimit?: number;
       fanEnabled: boolean;
       fanTrigger: number;
       wallpaperCustom: boolean;
