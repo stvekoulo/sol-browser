@@ -1,3 +1,5 @@
+/* Sur une photo, les dates restent lisibles quelle que soit l’image. */
+:root[data-wallpaper-photo="true"] .start-history { padding: 6px; margin-inline: -18px; border-radius: 20px; background: var(--start-photo-veil); backdrop-filter: blur(20px); }
 .start-history-open {
   display: flex;
   align-items: center;
@@ -44,7 +46,6 @@
   line-height: 1.5;
   font-size: 12.5px;
 }
-.start-content button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 @media (max-width: 680px) {
   .start-page { padding: 36px 24px 48px; }

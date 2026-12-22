@@ -49,8 +49,6 @@ La recherche web et les entrées image/fichier dépendent du compte et du modèl
 
 ## Études séparées
 
-- **Transcription et traduction vocale** : le partage de forfait documenté ne prend pas en charge l’audio/vidéo ni l’API de transcription ; hors périmètre tant que ce parcours ne l’autorise pas.
-- **Lecture des réponses à voix haute** : réutiliser les voix locales et le lecteur Sol déjà présents.
 - **OCR** : privilégier les capacités disponibles du système pour extraire du texte ; utiliser l’analyse multimodale uniquement si nécessaire et autorisée.
 
 ## Règles communes

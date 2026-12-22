@@ -1,4 +1,5 @@
 import { Button } from '@/components/motion/button/base';
+import PanelClose from './PanelClose';
 import { send } from './bridge';
 import { t } from './i18n';
 import { Icon } from './Icons';
@@ -7,28 +8,25 @@ import type { Content } from './PopupTypes';
 export function TranslationPopupView({ content, opening }: { content: Extract<Content, { popup: 'translation' }>; opening: number }) {
   return (
     <div key={opening} className="popup arriving translation-popup" aria-label={t('Traduire la page', 'Translate page')}>
-      <div className="translation-heading">
-        <span className="row-title">{t('Traduire la page', 'Translate page')}</span>
-        <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} className="pill-action" aria-label={t('Fermer', 'Close')} onClick={() => send({ type: 'popup.close' })}>
-          ×
-        </Button>
+      <div className="popup-header">
+        <span className="popup-header-title">{t('Traduire la page', 'Translate page')}</span>
+        <PanelClose />
       </div>
-      <div className="popup-segment" role="group" aria-label={t('Langue de traduction', 'Translation language')}>
-        <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} className="popup-seg-btn" disabled={!content.available} onClick={() => send({ type: 'translation.run', id: content.id, query: content.target })}>
-          {content.target === 'fr' ? t('Traduire en français', 'Translate to French') : t('Traduire en anglais', 'Translate to English')}
-          <span aria-hidden> ↗</span>
-        </Button>
-      </div>
-      {content.original && (
-        <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} className="pill-action" onClick={() => send({ type: 'translation.original', id: content.id })}>
-          {t('Voir l’original', 'View original')}
-        </Button>
-      )}
       <p className="row-hint">
         {content.available
           ? t('Google Traduction affiche la page dans cet onglet. Son adresse est transmise à Google.', 'Google Translate displays the page in this tab. Its address is sent to Google.')
           : t('Cette adresse locale ne peut pas être traduite par Google.', 'This local address cannot be translated by Google.')}
       </p>
+      <div className="name-form-actions">
+        {content.original && (
+          <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} className="pill-action" onClick={() => send({ type: 'translation.original', id: content.id })}>
+            {t('Voir l’original', 'View original')}
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} className="pill-action primary" disabled={!content.available} onClick={() => send({ type: 'translation.run', id: content.id, query: content.target })}>
+          {content.target === 'fr' ? t('Traduire en français', 'Translate to French') : t('Traduire en anglais', 'Translate to English')}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -69,20 +67,18 @@ export function SplitLayoutPopupView({ content, opening }: { content: Extract<Co
 
 export function SiteResetPopupView({ content }: { content: Extract<Content, { popup: 'site-reset' }> }) {
   return (
-    <div className="popup arriving">
-      <div className="popup-header">
-        <span className="popup-header-title">{t('Vider la session de ce site ?', 'Clear this site’s session?')}</span>
-      </div>
-      <p className="row-sub extension-note">
+    <div className="popup arriving name-form">
+      <span className="name-form-title">{t('Vider la session de ce site ?', 'Clear this site’s session?')}</span>
+      <p className="row-sub">
         <strong>{content.site}</strong> · {content.session}
       </p>
-      <p className="row-sub extension-note">
+      <p className="row-sub">
         {t('Cookies, données locales, cache du site et autorisations seront effacés. Vous serez déconnecté et la page sera rechargée.', 'Cookies, local data, site cache and permissions will be cleared. You will be signed out and the page will reload.')}
       </p>
-      <p className="row-sub extension-note">
+      <p className="row-sub">
         {t('Les cookies partagés avec d’autres sous-domaines seront aussi supprimés, ainsi que le cache HTTP de cette session. Les autres sessions, vos mots de passe, favoris et historique sont conservés.', 'Cookies shared with other subdomains and this session’s HTTP cache will also be cleared. Other sessions, your passwords, bookmarks and history are kept.')}
       </p>
-      <div className="extension-confirm-actions">
+      <div className="name-form-actions extension-confirm-actions">
         <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} className="pill-action" onClick={() => send({ type: 'popup.close' })}>
           {t('Annuler', 'Cancel')}
         </Button>
@@ -96,14 +92,12 @@ export function SiteResetPopupView({ content }: { content: Extract<Content, { po
 
 export function ExtensionConfirmPopupView({ content }: { content: Extract<Content, { popup: 'extension-confirm' }> }) {
   return (
-    <div className="popup arriving">
-      <div className="popup-header">
-        <span className="popup-header-title extension-title">
+    <div className="popup arriving name-form">
+      <span className="name-form-title extension-title">
           {content.icon && <img src={content.icon} alt="" />}
           {content.update ? t(`Mettre à jour « ${content.name} » ?`, `Update “${content.name}”?`) : t(`Ajouter « ${content.name} » ?`, `Add “${content.name}”?`)}
-        </span>
-      </div>
-      <p className="row-sub extension-note">
+      </span>
+      <p className="row-sub">
         {t(`Version ${content.version}, paquet signé du Chrome Web Store.`, `Version ${content.version}, signed Chrome Web Store package.`)}{' '}
         {content.access.length > 0 ? t('Elle pourra :', 'It can:') : t('Elle ne demande aucun accès particulier.', 'It asks for no special access.')}
       </p>
@@ -114,7 +108,7 @@ export function ExtensionConfirmPopupView({ content }: { content: Extract<Conten
           ))}
         </ul>
       )}
-      <div className="extension-confirm-actions">
+      <div className="name-form-actions extension-confirm-actions">
         <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} className="pill-action" onClick={() => send({ type: 'popup.close' })}>
           {t('Annuler', 'Cancel')}
         </Button>

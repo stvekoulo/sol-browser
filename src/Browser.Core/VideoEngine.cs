@@ -21,6 +21,7 @@ public static partial class VideoEngine
         try
         {
             Directory.CreateDirectory(root);
+            VideoCookie.DeleteStaleJars(root);
             var arch = RuntimeInformation.OSArchitecture;
             var exe = arch == Architecture.Arm64 ? "yt-dlp_arm64.exe" : arch == Architecture.X86 ? "yt-dlp_x86.exe" : "yt-dlp.exe";
             var downloader = await AcquireAsync(root, "yt-dlp/yt-dlp", exe, false, "yt-dlp", "yt-dlp.exe", phase, ct);

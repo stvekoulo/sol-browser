@@ -144,6 +144,8 @@
   z-index: 0;
   width: 0;
   height: 0;}
+/* Sol : à cheval sur le bord, les commandes passent devant la carte, donc sur un fond opaque. */
+.nod-fan[data-over] { z-index: 2; --fill-slab: var(--bg-sidebar-card); }
 
 /* ── the pad that makes the fan reachable ───────────────
    Invisible, and inert until the fan is out: a pad that could
@@ -183,12 +185,12 @@
 .nod[data-layout='inline'] { width: 100%; max-width: 100%; }
 .nod[data-layout='inline'] .nod-fan {
   position: relative; width: auto; height: auto; display: flex;
-  flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 6px 4px;
+  flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 4px;
 }
-.nod[data-layout='inline'] .nod-act { position: relative; flex: none; width: 36px; height: 36px; }
+.nod[data-layout='inline'] .nod-act { position: relative; flex: none; width: 28px; height: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
   .nod-card, .nod-act { transition: none; }
 }
 
-.nod-inline-slot{min-height:48px}
+.nod-inline-slot{min-height:36px;margin-block:-6px -10px}

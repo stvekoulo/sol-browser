@@ -79,7 +79,7 @@ export async function runDesign(ctx) {
   await command({ type: 'zoom.in', id });
   await delay(200);
   const zoomWidth = await page.evaluate("document.getElementById('sol-design-view').shadowRoot.querySelector('.panel').getBoundingClientRect().width");
-  assert.ok(Math.abs(zoomWidth * 1.1 - panelWidth) < 2, 'inspector keeps its physical size when page zoom changes');
+  assert.ok(Math.abs(zoomWidth * 1.05 - panelWidth) < 2, 'inspector keeps its physical size when page zoom changes');
   await command({ type: 'zoom.reset', id });
   await delay(150);
 
@@ -137,29 +137,7 @@ export async function runReader(ctx) {
   assert.equal(await page.evaluate('location.href'), originalUrl);
   assert.ok(await page.evaluate("document.getElementById('sol-reader-view').solArticle.blocks.length >= 20"));
 
-  await delay(1200);
-  const voiceCount = await page.evaluate('speechSynthesis.getVoices().filter(v=>v.localService).length');
-  if (voiceCount) {
-    await page.evaluate("(()=>{const r=document.getElementById('sol-reader-view').shadowRoot,s=r.querySelector('select');s.value=s.options[1].value;s.dispatchEvent(new Event('change'));r.querySelectorAll('button')[2].click();})()");
-    await waitFor(() => page.evaluate('speechSynthesis.speaking || speechSynthesis.pending'), 'native speech started');
-    await page.evaluate("document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('button')[2].click()");
-    assert.equal(await page.evaluate("document.getElementById('sol-reader-view').dataset.speech"), 'paused');
-    await waitFor(() => page.evaluate('speechSynthesis.paused'), 'native speech paused');
-    await page.evaluate("document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('button')[2].click()");
-    assert.equal(await page.evaluate("document.getElementById('sol-reader-view').dataset.speech"), 'playing');
-    await page.evaluate("document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('button')[3].click()");
-    await waitFor(() => page.evaluate('!speechSynthesis.speaking && !speechSynthesis.pending'), 'speech stopped');
-    await hotkey('reader.listen');
-    await waitFor(() => page.evaluate('speechSynthesis.speaking || speechSynthesis.pending'), 'shortcut starts speech');
-    await hotkey('reader.listen');
-    await waitFor(() => page.evaluate("document.getElementById('sol-reader-view').dataset.speech==='paused'"), 'shortcut pauses speech');
-    await hotkey('reader.stop');
-    await waitFor(() => page.evaluate('!speechSynthesis.speaking && !speechSynthesis.pending'), 'shortcut stops speech');
-    console.log('PASS installed local voices, native speech start/pause/resume/stop');
-  } else {
-    assert.ok(await page.evaluate("document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('button')[2].disabled"));
-    console.log('PASS missing local voices: listening disabled with useful message');
-  }
+  assert.deepEqual(await page.evaluate("[...document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('nav>*')].map(e=>e.textContent)"), ['A−', 'A+'], 'text size only');
 
   assert.equal(await page.evaluate("document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('script,iframe,img').length"), 0);
   await page.evaluate("document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('button')[1].click()");
@@ -175,27 +153,15 @@ export async function runReader(ctx) {
   }
   await page.call('Page.captureScreenshot', { format: 'png' }).then(r => writeFile(resolve(base, 'reader.png'), Buffer.from(r.data, 'base64')));
 
-  if (voiceCount) {
-    await page.evaluate("document.getElementById('sol-reader-view').shadowRoot.querySelectorAll('button')[2].click()");
-    await waitFor(() => page.evaluate('speechSynthesis.speaking || speechSynthesis.pending'), 'speech restarted before exit');
-  }
   await command({ type: 'reader.toggle', id });
   await waitFor(() => page.evaluate("!document.getElementById('sol-reader-view')"), 'reader removed');
-  assert.equal(await page.evaluate('speechSynthesis.pending || speechSynthesis.speaking'), false);
   assert.equal(await page.evaluate("document.querySelector('input').value"), 'conservé');
   assert.equal(await page.evaluate('scrollY'), scroll);
 
-  await page.evaluate('window.__installedVoices=speechSynthesis.getVoices.bind(speechSynthesis);speechSynthesis.getVoices=()=>[]');
   await command({ type: 'reader.toggle', id });
-  await waitFor(() => page.evaluate("document.getElementById('sol-reader-view')?.shadowRoot.querySelectorAll('button')[2].disabled"), 'missing voices disables listening');
-  assert.ok(
-    await page.evaluate(
-      "document.getElementById('sol-reader-view').shadowRoot.querySelector('[role=status]').textContent.includes('No local voice') || document.getElementById('sol-reader-view').shadowRoot.querySelector('[role=status]').textContent.includes('Aucune voix')",
-    ),
-  );
-  await page.evaluate("speechSynthesis.getVoices=window.__installedVoices;history.pushState({},'',location.href+'#navigation')");
+  await waitFor(() => page.evaluate("!!document.getElementById('sol-reader-view')"), 'reader shown again');
+  await page.evaluate("history.pushState({},'',location.href+'#navigation')");
   await waitFor(() => page.evaluate("!document.getElementById('sol-reader-view') && !document.body.inert"), 'SPA navigation exits reader and restores page');
-  assert.equal(await page.evaluate('speechSynthesis.pending || speechSynthesis.speaking'), false);
 
   await page.evaluate("document.body.innerHTML='<h1>Connexion</h1><input>'");
   await command({ type: 'reader.toggle', id });

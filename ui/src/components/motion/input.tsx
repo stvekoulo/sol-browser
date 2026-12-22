@@ -112,7 +112,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         <label
           htmlFor={id}
           className={cn(
-            "px-1 text-sm font-medium text-foreground",
+            "sol-field-label",
             classNames?.label,
           )}
         >
@@ -132,18 +132,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
                 : "idle"
         }
         className={cn(
-          "relative h-11 overflow-hidden rounded-full border transition-colors duration-200",
-          "border-border",
-          focused && !hasError && "border-foreground/40 ring-2 ring-ring/40",
-          hasError && "border-destructive ring-2 ring-destructive/25",
-          disabled && "opacity-60",
+          "sol-field relative",
+          hasError && "invalid",
           classNames?.field,
         )}
       >
         {leftIcon ? (
           <span
             className={cn(
-              "pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 items-center text-muted-foreground [&_svg]:h-4 [&_svg]:w-4",
+              "sol-field-icon pointer-events-none flex items-center [&_svg]:h-4 [&_svg]:w-4",
               classNames?.leftIcon,
             )}
           >
@@ -170,10 +167,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             onBlur?.(event);
           }}
           className={cn(
-            "peer h-full w-full bg-transparent text-base leading-6 text-foreground caret-foreground outline-none",
-            "placeholder:text-muted-foreground/60",
-            leftIcon ? "pl-10" : "pl-3.5",
-            rightSlot || success ? "pr-10" : "pr-3.5",
+            "peer caret-foreground",
             disabled && "cursor-not-allowed",
             classNames?.input,
           )}
@@ -184,7 +178,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             viewBox="0 0 24 24"
             fill="none"
             className={cn(
-              "absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-(--color-success)",
+              "h-5 w-5 flex-none text-(--color-success)",
               classNames?.successIcon,
             )}
           >
@@ -202,7 +196,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         ) : rightSlot ? (
           <span
             className={cn(
-              "absolute right-0 top-0 flex h-full items-center text-muted-foreground [&_button]:grid [&_button]:size-11 [&_button]:place-items-center [&_svg]:h-4 [&_svg]:w-4",
+              "sol-field-icon -mr-2 flex items-center [&_button]:grid [&_button]:size-7 [&_button]:place-items-center [&_svg]:h-4 [&_svg]:w-4",
               classNames?.rightIcon,
             )}
           >

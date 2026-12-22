@@ -14,11 +14,10 @@ public sealed class SolAiPermissionsTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, true);
 
     [Fact]
-    public void DefaultRequiresApprovalEvenWhenVoiceIsAvailable()
+    public void DefaultRequiresApproval()
     {
         var settings = new Settings();
         Assert.False(settings.SolAiAutoApproveActions);
-        Assert.True(SolAiPermissions.VoiceAvailable);
         foreach (var tool in new[] { "click", "fill", "navigate", "select_option", "set_checked", "fill_form", "press_key", "close_tabs", "browser_history" })
             Assert.True(SolAiPermissions.RequiresApproval(tool, settings));
         Assert.False(SolAiPermissions.RequiresApproval("read_page", settings));
@@ -98,6 +97,36 @@ public sealed class SolAiPermissionsTests : IDisposable
         Assert.False(pending.IsCompleted);
         Assert.False(controller.PermissionSettings.SolAiAutoApproveActions);
         Assert.NotNull(controller.PermissionNotice);
+    }
+
+    [Fact]
+    public void SensitivePageKeepsItsOwnApprovalWhateverIsGrantedElsewhere()
+    {
+        var controller = new BrowserController { AiPermissionsPath = SettingsPath };
+        var payment = controller.PendingPermission("payment", sensitive: true);
+        controller.GrantAlways("payment");
+        Assert.False(controller.PermissionSettings.SolAiAutoApproveActions);
+        controller.SetPermission(true);
+        Assert.True(controller.PermissionSettings.SolAiAutoApproveActions);
+        Assert.False(payment.IsCompleted);
+    }
+
+    [Theory]
+    [InlineData("click", "{\"ref\":\"e1\"}", "https://shop.example/checkout", true)]
+    [InlineData("click", "{\"ref\":\"e1\"}", "https://shop.example/cart", false)]
+    [InlineData("read_page", "{}", "https://shop.example/checkout", false)]
+    [InlineData("navigate", "{\"url\":\"https://bank.example/virement?to=x\"}", "https://news.example/", true)]
+    [InlineData("navigate", "{\"url\":\"https://news.example/\"}", "https://shop.example/checkout", false)]
+    [InlineData("browser_history", "{\"id\":\"pay\",\"action\":\"reload\"}", "https://news.example/", true)]
+    [InlineData("browser_history", "{\"id\":\"news\",\"action\":\"back\"}", "https://shop.example/checkout", false)]
+    [InlineData("close_tabs", "{\"ids\":[\"news\",\"pay\"]}", "https://news.example/", true)]
+    [InlineData("read_network_request", "{\"id\":\"\",\"request_id\":\"1\"}", "https://shop.example/checkout", true)]
+    public void StandingPermissionStillAsksWhenTheActionTargetsASensitiveAddress(string tool, string arguments, string current, bool asks)
+    {
+        string? UrlOf(string id) => id == "pay" ? "https://shop.example/payment" : "https://news.example/";
+        var call = new AgentCall("c", tool, arguments);
+        Assert.Equal(asks, SolAiPermissions.RequiresApproval(call, new Settings { SolAiAutoApproveActions = true }, current, UrlOf));
+        Assert.Equal(SolAiAgent.NeedsApproval(tool), SolAiPermissions.RequiresApproval(call, new Settings(), current, UrlOf));
     }
 
     [Fact]

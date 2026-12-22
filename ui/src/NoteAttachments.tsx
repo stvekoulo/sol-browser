@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { Card } from '@/components/motion/card';
 import { send } from './bridge';
 import { t } from './i18n';
@@ -39,7 +40,7 @@ export default function NoteAttachments({ files }: { files: NoteAttachment[] }) 
                 aria-label={t('Retirer la pièce jointe', 'Remove attachment')}
                 onClick={() => send({ type: 'notes.detach', query: file.id })}
               >
-                ×
+                <X size={14} strokeWidth={1.75} aria-hidden />
               </button>
             </div>
           </figcaption>
@@ -58,7 +59,7 @@ export default function NoteAttachments({ files }: { files: NoteAttachment[] }) 
                   onClick={e => e.currentTarget.closest('dialog')?.close()}
                   aria-label={t('Fermer', 'Close')}
                 >
-                  ×
+                  <X size={14} strokeWidth={1.75} aria-hidden />
                 </button>
                 <img src={file.data} alt={file.name} />
               </Card>

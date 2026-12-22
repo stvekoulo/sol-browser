@@ -50,8 +50,8 @@ try {
         foreach ($notice in 'THIRD-PARTY-NOTICES.md', 'LICENSE') {
             Copy-Item (Join-Path $root $notice) $app
         }
-        # Allège les MSIX sans toucher aux DLL ONNX Runtime requises par la voix locale sur x64.
-        $unused = if ($a -ne 'x64') { @('onnxruntime.dll', 'onnxruntime_providers_shared.dll', 'DirectML.dll') } else { @('DirectML.dll') }
+        # Allège les MSIX : bibliothèques apportées par le SDK Windows et jamais chargées par Sol.
+        $unused = 'onnxruntime.dll', 'onnxruntime_providers_shared.dll', 'DirectML.dll'
         foreach ($name in $unused) {
             $file = Join-Path $app $name
             if (Test-Path -LiteralPath $file) { [IO.File]::Delete($file) }
@@ -59,9 +59,7 @@ try {
         foreach ($pattern in 'onnxruntime*.lib', 'onnxruntime*.pdb', 'Microsoft.ML.OnnxRuntime*.pdb', 'DirectML.pdb') {
             Get-ChildItem -LiteralPath $app -Filter $pattern -File -ErrorAction SilentlyContinue | Remove-Item -Force
         }
-        if ($a -ne 'x64') {
-            Get-ChildItem -LiteralPath $app -Filter '*.lib' -File -ErrorAction SilentlyContinue | Remove-Item -Force
-        }
+        Get-ChildItem -LiteralPath $app -Filter '*.lib' -File -ErrorAction SilentlyContinue | Remove-Item -Force
         $assets = Join-Path $app 'StoreAssets'
         New-Item -ItemType Directory $assets | Out-Null
         foreach ($asset in @{ StoreLogo = 50; Square44x44Logo = 44; Square150x150Logo = 150; FileLogo = 44 }.GetEnumerator()) {

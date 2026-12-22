@@ -79,7 +79,6 @@ public sealed partial class BrowserController
         _chatGpt.Changed += () => _window.DispatcherQueue.TryEnqueue(() =>
         {
             if (_closingWindow) return;
-            if (!AiReady && _voice is not null) CloseVoice();
             if (AiReady && !_chatGpt.SigningIn && !_settings.SolAiWelcomeShown)
             {
                 _settings.SolAiWelcomeShown = true; JsonFileStore.Save(AppPaths.Settings, _settings);
@@ -197,14 +196,15 @@ public sealed partial class BrowserController
             _closingWindow = true;
             Program.UpdateChanged -= onUpdateChanged;
             _pages.CloseAllPreviews();
-            var pausing = new List<FileDownload>();
             foreach (var job in _videoJobs)
             {
                 var entry = _downloads.FirstOrDefault(d => ReferenceEquals(d.Op.Job, job));
-                if (!AppPaths.Private && !entry.IsPrivate && job is FileDownload fd) { fd.Pause(); pausing.Add(fd); }
+                if (!AppPaths.Private && !entry.IsPrivate && job is FileDownload) job.Pause();
                 else job.Cancel();
             }
-            foreach (var fd in pausing) fd.WaitStopped(TimeSpan.FromMilliseconds(1500));
+            // Au plus une seconde et demie en tout : plans de reprise écrits, fichiers vidéo partiels effacés.
+            var closing = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var job in _videoJobs) job.WaitStopped(TimeSpan.FromMilliseconds(Math.Max(0, 1500 - closing.ElapsedMilliseconds)));
             SaveDownloadHistory();
             _videoProbeCancel?.Cancel();
             _videoWarmupCancel.Cancel();
@@ -215,7 +215,7 @@ public sealed partial class BrowserController
             _startIconPublish.Stop();
             _noteMaintenance.Stop();
             CancelAi();
-            CloseVoice(release: true); CancelChat(); CancelCategories(); _chatGpt.CancelSignIn();
+            CancelChat(); CancelCategories(); _chatGpt.CancelSignIn();
             _categoriesTimer.Stop();
             _pages.StopSpelling();
             _capture.Cancel();
@@ -230,6 +230,7 @@ public sealed partial class BrowserController
             }
         };
         ApplyComparison();
+        VideoCookie.DeleteStaleJars(Path.Combine(AppPaths.BaseDir, "tools", "video"));
         Profiles.DeleteClosedTemporary(AppPaths.BaseDir, IsProfileOpen); // sessions isolées dont la fenêtre est fermée
         StartAiCategories();
     }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
 import {sidebarHost} from './sidebar-check-host.mjs';
 
 const host=await sidebarHost(process.argv[2]??'src/Browser.App/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/Sol.exe');
@@ -48,12 +49,13 @@ try {
   await click(popup,'.library-popup .sol-glass-track [role=radio]:nth-of-type(2)');
   await popup.evaluate(`(()=>{const input=document.querySelector('.library-search');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(input,'Entry');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   await host.wait(()=>popup.evaluate(`document.querySelectorAll('.library-entry').length===100`),'history search ready');
+  await delay(500); // la recherche part 150 ms après la frappe et ramène à la première page
   await click(popup,'.library-pages button:last-child');
   await host.wait(()=>exists(popup,selector('history',url(0))),'last history page');
   await click(popup,selector('history',url(0)));
   await host.wait(()=>popup.evaluate(`document.querySelectorAll('.library-entry').length===100&&!document.querySelector('.library-pages')`),'last-page removal clamps pagination');
   assert.equal(await popup.evaluate(`document.querySelector('.library-search').value`),'Entry','search remains after deletion');
-  assert.equal(await popup.evaluate(`document.querySelectorAll('[role="tab"]')[1].getAttribute('aria-selected')`),'true','history tab remains active');
+  assert.equal(await popup.evaluate(`document.querySelectorAll('.library-popup .sol-glass-track [role=radio]')[1].getAttribute('aria-checked')`),'true','history tab remains active');
   await writeFile(resolve(host.base,'library-removal.png'),Buffer.from((await popup.call('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await command({type:'popup.close'});
   await start.call('Page.reload');

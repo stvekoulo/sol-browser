@@ -12,7 +12,10 @@ public static partial class SegmentedTransfer
 {
     private sealed class WorkerRetiredException : Exception;
 
-    private static async Task SuperviseAsync(SegmentPlan plan, string path, ConcurrentDictionary<int, CancellationTokenSource> workerCancels,
+    // Une connexion qui a livré au moins cela a servi : ses coupures ne comptent plus comme des échecs d'affilée.
+    private const long ProgressBytes = 64 << 10;
+
+    private static async Task SuperviseAsync(SegmentPlan plan, string path, SafeFileHandle handle, ConcurrentDictionary<int, CancellationTokenSource> workerCancels,
         TransferOptions options, CancellationToken ct)
     {
         var stallSeconds = (options.StallTimeout ?? DefaultStallTimeout).TotalSeconds;
@@ -21,17 +24,18 @@ public static partial class SegmentedTransfer
         var lastSave = Stopwatch.GetTimestamp();
         var lastSavedDone = plan.Done;
         var lastShed = 0L;
+        var saving = Task.CompletedTask;
         while (!ct.IsCancellationRequested)
         {
-            try { await Task.Delay(1000, ct); } catch (OperationCanceledException) { return; }
+            try { await Task.Delay(1000, ct); } catch (OperationCanceledException) { await saving; return; }
             var now = Stopwatch.GetTimestamp();
             int cancelOwner = 0;
-            bool shouldSave = false;
+            string? toSave = null;
             lock (plan)
             {
-                if (plan.Done > lastSavedDone && Stopwatch.GetElapsedTime(lastSave, now) >= saveEvery)
+                if (saving.IsCompleted && plan.Done > lastSavedDone && Stopwatch.GetElapsedTime(lastSave, now) >= saveEvery)
                 {
-                    shouldSave = true;
+                    toSave = plan.ToJson();
                     lastSavedDone = plan.Done;
                     lastSave = now;
                 }
@@ -46,9 +50,14 @@ public static partial class SegmentedTransfer
             }
             if (cancelOwner != 0 && workerCancels.TryGetValue(cancelOwner, out var victim))
                 try { victim.Cancel(); } catch (ObjectDisposedException) { }
-            if (shouldSave)
-                try { lock (plan) plan.SaveAtomic(PlanPath(path)); } catch (IOException) { }
+            // Les octets d'abord, le plan ensuite : après une coupure de courant il ne promet rien d'absent du disque.
+            if (toSave is not null) saving = Task.Run(() =>
+            {
+                try { RandomAccess.FlushToDisk(handle); SegmentPlan.WriteAtomic(PlanPath(path), toSave); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            });
         }
+        await saving;
     }
 
     private static async Task RunWorkerAsync(int workerId, Segment? segment, HttpResponseMessage? response,
@@ -100,6 +109,8 @@ public static partial class SegmentedTransfer
     {
         for (var attempt = 1; ; attempt++)
         {
+            var startedAt = segment.Position;
+            int Failures() => segment.Position - startedAt >= ProgressBytes ? 1 : attempt;
             using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             workerCancels[workerId] = attemptCts;
             var token = attemptCts.Token;
@@ -124,13 +135,15 @@ public static partial class SegmentedTransfer
                     next.Headers.Range = new RangeHeaderValue(from - overlap, requestEnd);
                     if (plan.Validator is { } validator) next.Headers.TryAddWithoutValidation("If-Range", validator);
                     response = await SendAsync(http, next, token);
+                    var mime = response.Content.Headers.ContentType?.MediaType ?? "";
+                    // Page de connexion ou d'erreur à la place du fichier : la session a expiré, le fichier n'a pas changé.
+                    if (DownloadIntegrity.LooksLikeHtmlError(mime, options.ExpectedFileName)
+                        || (response.StatusCode != HttpStatusCode.PartialContent && DownloadIntegrity.LooksLikeJsonError(mime, options.ExpectedFileName)))
+                        throw new HttpRequestException("Page returned instead of the file", null, HttpStatusCode.Unauthorized);
                     if (response.StatusCode != HttpStatusCode.PartialContent
                         || response.Content.Headers.ContentRange is not { From: var f, Length: var l }
                         || f != from - overlap || l != plan.Total)
                         throw new InvalidDataException("Range refused or file changed");
-                    var mime = response.Content.Headers.ContentType?.MediaType ?? "";
-                    if (DownloadIntegrity.LooksLikeHtmlError(mime, options.ExpectedFileName))
-                        throw new InvalidDataException("HTML error returned for range");
                 }
 
                 var responseEnd = response.Content.Headers.ContentRange?.To ?? requestEnd;
@@ -150,6 +163,7 @@ public static partial class SegmentedTransfer
                         lock (plan)
                         {
                             slot = SegmentPlan.Reserve(segment, read);
+                            segment.Unwritten = slot.Count;
                             plan.NoteBytes(segment, slot.Count, Stopwatch.GetTimestamp());
                             receiving = plan.ActiveReceivingCount;
                         }
@@ -157,7 +171,8 @@ public static partial class SegmentedTransfer
                         if (slot.Count > 0)
                         {
                             try { await RandomAccess.WriteAsync(handle, buffer.AsMemory(0, slot.Count), slot.Offset, CancellationToken.None); }
-                            catch { lock (plan) segment.Position = slot.Offset; throw; }
+                            catch { lock (plan) { segment.Position = slot.Offset; segment.Unwritten = 0; } throw; }
+                            lock (plan) segment.Unwritten = 0;
                             wrote(slot.Count);
                         }
                         if (slot.Count < read) return;
@@ -181,6 +196,7 @@ public static partial class SegmentedTransfer
                     hostLimits.RecordRefused(hostKey, othersReceiving);
                     throw new WorkerRetiredException();
                 }
+                attempt = Failures();
                 if (attempt >= 5) throw;
                 var wait = httpError.Data["RetryAfter"] is TimeSpan retryAfter && retryAfter > TimeSpan.Zero && retryAfter <= TimeSpan.FromSeconds(15)
                     ? retryAfter : TimeSpan.FromMilliseconds(500 * attempt);
@@ -190,11 +206,13 @@ public static partial class SegmentedTransfer
             {
                 // Le superviseur a détecté un blocage ou une connexion trop lente : reconnexion immédiate sur ce segment.
                 response?.Dispose(); response = null;
+                attempt = Failures();
                 if (attempt >= 8) throw new IOException("Connection stalled repeatedly");
             }
-            catch (Exception e) when ((e is HttpRequestException or IOException or TimeoutException) && e is not InvalidDataException && attempt < 5 && !ct.IsCancellationRequested)
+            catch (Exception e) when ((e is HttpRequestException or IOException or TimeoutException) && e is not InvalidDataException and not HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } && Failures() < 5 && !ct.IsCancellationRequested)
             {
                 response?.Dispose(); response = null;
+                attempt = Failures();
                 await Task.Delay(TimeSpan.FromMilliseconds(500 * attempt), ct);
             }
             catch
@@ -205,7 +223,7 @@ public static partial class SegmentedTransfer
         }
     }
 
-    private static async Task<int> ReadWithTimeoutAsync(Stream input, Memory<byte> destination, TimeSpan timeout, CancellationToken ct)
+    internal static async Task<int> ReadWithTimeoutAsync(Stream input, Memory<byte> destination, TimeSpan timeout, CancellationToken ct)
     {
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timer.CancelAfter(timeout);

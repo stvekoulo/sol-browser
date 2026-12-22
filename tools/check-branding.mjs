@@ -42,7 +42,7 @@ try {
   await save(welcome,'02-import.png');
   await next();
   await host.wait(()=>welcome.evaluate('!!document.querySelector("[aria-label=Thème]")'),'appearance');
-  await welcome.evaluate(`document.querySelector('[role=tab][aria-label=Sombre]').click()`);
+  await welcome.evaluate(`document.querySelector('[role=radio][aria-label=Sombre]').click()`);
   await host.wait(async()=>(await saved()).Theme==='dark','theme persisted');
   assert.equal(await welcome.evaluate('getComputedStyle(document.querySelector(".welcome")).backgroundColor'),'rgb(247, 247, 244)');
   await save(welcome,'03-apparence.png');
@@ -69,7 +69,7 @@ try {
   await next();
   await host.wait(async()=>(await saved()).Onboarded,'setup completion persisted');
   await command({type:'welcome.open'});
-  await host.wait(()=>welcome.evaluate('document.querySelector(".welcome-step-count")?.textContent.includes("IMPORTATION")'),'reopen import without first-run');
+  await host.wait(()=>welcome.evaluate('document.querySelector(".welcome-step-count")?.textContent.includes("Importation")'),'reopen import without first-run');
   await welcome.call('Emulation.setDeviceMetricsOverride',{width:420,height:760,deviceScaleFactor:1,mobile:false});
   assert(await welcome.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'narrow setup fits');
   await save(welcome,'06-import-etroit.png');

@@ -149,7 +149,7 @@ try {
   await host.wait(async()=>(await state()).split.visible,'split pair');
   for(const index of [0,1,2]) {
     await command({type:'settings.set',id:'uiScale',index}); await delay(250);
-    const layout=await ui.evaluate(`(()=>{const list=document.querySelector('.sidebar-scroll'),footer=document.querySelector('.sidebar-quick-actions'),card=document.querySelector('.sidebar-card');const r=footer.getBoundingClientRect(),c=card.getBoundingClientRect();return {footer:r.bottom,card:c.bottom,width:list.clientWidth,overflow:list.scrollWidth-list.clientWidth,buttons:[...footer.children].map(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom}}),left:c.left,right:c.right}})()`);
+    const layout=await ui.evaluate(`(()=>{const list=document.querySelector('.sidebar-scroll'),footer=document.querySelector('.sidebar-quick-actions'),card=document.querySelector('.sidebar-card');const r=footer.getBoundingClientRect(),c=card.getBoundingClientRect();return {footer:r.bottom,card:c.bottom,width:list.clientWidth,overflow:list.scrollWidth-list.clientWidth,buttons:[...footer.children].filter(e=>e.matches('button')||e.querySelector('button')).map(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom}}),left:c.left,right:c.right}})()`);
     assert.ok(layout.footer<=layout.card+1,'footer visible at every scale');
     assert.ok(layout.overflow<=1,'no horizontal scroll');
     assert.ok(layout.buttons.every(b=>b.left>=layout.left && b.right<=layout.right+1),'footer buttons within sidebar');

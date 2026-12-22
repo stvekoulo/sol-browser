@@ -172,5 +172,4 @@ export type Content =
         source?: string | null;
         update: string | null;
       }[];
-      available: { id: string; name: string; version: string; from: string; icon?: string | null }[];
     };

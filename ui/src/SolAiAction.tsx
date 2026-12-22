@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { BookOpen, Copy, FileText, Languages, Lightbulb, MessageCircleQuestion, NotebookPen, PenLine, RefreshCw, Replace, SpellCheck, TextCursorInput, Wand2, X } from 'lucide-react';
+import { BookOpen, Copy, FileText, Languages, Lightbulb, MessageCircleQuestion, NotebookPen, PenLine, RefreshCw, Replace, SpellCheck, TextCursorInput, Wand2 } from 'lucide-react';
 import { EyeTracker } from '@/components/bencho/EyeTracker';
+import PanelClose from './PanelClose';
 import { send } from './bridge';
 import { t } from './i18n';
 import SolMarkdown from './SolMarkdown';
@@ -48,7 +49,7 @@ export default function SolAiAction({content:c}:{content:AiContent}) {
       <EyeTracker className="eyt-inline" size={26} eyeScale={1.5} />
       <strong>Sol AI</strong>
       <span className="ai-badge">ChatGPT</span>
-      <Button variant="ghost" size="sm" className="ai-icon-btn" aria-label={t('Fermer','Close')} title={t('Fermer','Close')} onClick={()=>send({type:'popup.close'})}><X {...icon}/></Button>
+      <PanelClose/>
     </header>
 
     {/* Ce qui sera envoyé, en une ligne : la source et sa taille, le texte complet au survol. */}

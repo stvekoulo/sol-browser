@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { send } from './bridge';
@@ -73,11 +74,12 @@ export function NoteEditorDetails({
               aria-label={t('Supprimer l’annotation', 'Delete annotation')}
               onClick={() => send({ type: 'notes.comment', id: note.id, input: '', query: c.id })}
             >
-              ×
+              <X size={14} strokeWidth={1.75} aria-hidden />
             </Button>
           </div>
         ))}
         <textarea
+          className="sol-field"
           aria-label={t('Nouvelle annotation', 'New annotation')}
           value={comment}
           maxLength={5000}
@@ -104,6 +106,7 @@ export function NoteEditorDetails({
           {t('Création', 'Created')}
           <input
             type="datetime-local"
+            className="sol-field"
             aria-label={t('Date de création', 'Creation date')}
             value={formatLocalDateTime(createdOf(note))}
             onChange={e => {
@@ -123,6 +126,7 @@ export function NoteEditorDetails({
           {t('Modification', 'Modified')}
           <input
             type="datetime-local"
+            className="sol-field"
             aria-label={t('Date de modification', 'Modification date')}
             value={formatLocalDateTime(note.updated)}
             onChange={e => {

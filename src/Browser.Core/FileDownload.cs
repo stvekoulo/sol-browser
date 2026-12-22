@@ -20,6 +20,8 @@ public interface IBackgroundDownload
     void Pause();
     void Resume();
     void Cancel();
+    /// <summary>Attend brièvement la fin réelle de la tâche : plan de reprise écrit après une pause, fichiers partiels effacés après une annulation.</summary>
+    void WaitStopped(TimeSpan timeout);
 }
 
 /// <summary>
@@ -34,7 +36,7 @@ public sealed class FileDownload : IBackgroundDownload
     private readonly string _targetPath;
     private readonly string? _referer;
     private readonly string _userAgent;
-    private readonly IReadOnlyList<VideoCookie> _cookies;
+    private IReadOnlyList<VideoCookie> _cookies;
     private CancellationTokenSource? _cancel;
     private Task? _running;
     private bool _resuming;
@@ -92,6 +94,8 @@ public sealed class FileDownload : IBackgroundDownload
     public string? Referer => _referer;
     public string UserAgent => _userAgent;
     public HashCheckStatus HashStatus { get; private set; }
+    /// <summary>Session actuelle du site, relue à chaque reprise : celle du départ a pu expirer ou disparaître avec le navigateur.</summary>
+    public Func<Task<IReadOnlyList<VideoCookie>?>>? CookieSource { get; set; }
     private string Part => _targetPath + ".part";
 
     public void Start()
@@ -115,7 +119,6 @@ public sealed class FileDownload : IBackgroundDownload
         try { cancel?.Cancel(); } catch (ObjectDisposedException) { }
     }
 
-    /// <summary>Attend brièvement la fin du transfert interrompu afin que le plan de reprise soit écrit sur disque.</summary>
     public void WaitStopped(TimeSpan timeout)
     {
         Task? running;
@@ -155,6 +158,7 @@ public sealed class FileDownload : IBackgroundDownload
         try
         {
             if (previous is not null) await previous.ConfigureAwait(false);
+            if (CookieSource is { } source && await source().ConfigureAwait(false) is { } fresh) _cookies = fresh;
             lock (_gate)
             {
                 if (Canceled || State != "Interrupted") return;
@@ -197,7 +201,7 @@ public sealed class FileDownload : IBackgroundDownload
             lock (_gate)
             {
                 if (Canceled) { removeMoved = true; State = "Interrupted"; Phase = "canceled"; }
-                else { ResultFilePath = finalPath; Paused = false; BytesReceived = TotalBytesToReceive = length; State = "Completed"; Phase = "done"; }
+                else { ResultFilePath = finalPath; Paused = false; BytesReceived = TotalBytesToReceive = length; State = "Completed"; Phase = HashStatus == HashCheckStatus.Mismatch ? "hashMismatch" : "done"; }
             }
             if (removeMoved) try { File.Delete(finalPath); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
@@ -205,9 +209,10 @@ public sealed class FileDownload : IBackgroundDownload
         {
             lock (_gate) if (State != "Completed") { State = "Interrupted"; Phase = Canceled ? "canceled" : Paused ? "paused" : "failed"; }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            lock (_gate) if (State != "Completed") { Paused = false; State = "Interrupted"; Phase = Canceled ? "canceled" : "failed"; }
+            var signIn = e is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden };
+            lock (_gate) if (State != "Completed") { Paused = false; State = "Interrupted"; Phase = Canceled ? "canceled" : signIn ? "auth" : "failed"; }
         }
         finally
         {

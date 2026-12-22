@@ -10,7 +10,7 @@ try{
  await cmd({type:'settings.open',x:980,y:65});popup=await host.connect('#popup');await wait('!!document.querySelector(".settings-popup")');
  await popup.evaluate(`[...document.querySelectorAll('.settings-nav [role=radio]')].find(b=>b.textContent.includes('Apparence')).click()`);
  await wait('!!document.querySelector(".wallpaper-settings")');
- await popup.evaluate(`document.querySelector('.wallpaper-settings [role=tab]').click()`);
+ await popup.evaluate(`document.querySelector('.wallpaper-settings [role=radio]').click()`);
  await popup.evaluate(`document.querySelector('.wallpaper-settings .pill-action').click()`);await wait('!!document.querySelector(".wallpaper-grid")');
  assert.equal(await popup.evaluate('document.querySelectorAll(".wallpaper-tile").length'),73);
  await popup.evaluate(`document.querySelector('.wallpaper-tile img[src*="/102/"]').closest('button').click()`);

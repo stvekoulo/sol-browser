@@ -162,8 +162,7 @@ export default function Panel() {
       {mode !== 'compose' && (
         <div className="net-controls">
           <Input
-            className="net-search sol-popup-input"
-            classNames={{ field: 'sol-popup-input-field' }}
+            className="net-search"
             leftIcon={<Icon name="search" size={14} />}
             aria-label={t('Rechercher dans le journal', 'Search log')}
             placeholder={mode === 'network' ? t('URL, méthode, type ou statut…', 'URL, method, type or status…') : t('Rechercher un message…', 'Find a message…')}

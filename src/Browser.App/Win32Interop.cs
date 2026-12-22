@@ -4,12 +4,9 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Browser.App;
 
-/// <summary>Déclarations Win32 partagées par la fenêtre, les poignées, la capture, les curseurs et le moteur vocal.</summary>
+/// <summary>Déclarations Win32 partagées par la fenêtre, les poignées, la capture et les curseurs.</summary>
 internal static class Win32Interop
 {
-    public const uint JobLimitKillOnJobClose = 0x00002000;
-    public const int JobExtendedLimitInfoClass = 9;
-
     [StructLayout(LayoutKind.Sequential)]
     public struct WinPoint { public int X, Y; }
 
@@ -32,31 +29,6 @@ internal static class Win32Interop
     {
         public uint Length, Load;
         public ulong TotalPhysical, AvailablePhysical, TotalPageFile, AvailablePageFile, TotalVirtual, AvailableVirtual, AvailableExtendedVirtual;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct JobBasicLimit
-    {
-        public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
-        public uint LimitFlags;
-        public nuint MinimumWorkingSetSize, MaximumWorkingSetSize;
-        public uint ActiveProcessLimit;
-        public nuint Affinity;
-        public uint PriorityClass, SchedulingClass;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct IoCounters
-    {
-        public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct JobExtendedLimit
-    {
-        public JobBasicLimit Basic;
-        public IoCounters Io;
-        public nuint ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
     }
 
     public delegate nint SubclassProc(nint hwnd, uint msg, nint wParam, nint lParam, nuint id, nuint data);
@@ -116,13 +88,6 @@ internal static class Win32Interop
     [DllImport("kernel32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
     [DllImport("kernel32.dll")] public static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
-    [DllImport("kernel32.dll", EntryPoint = "CreateJobObjectW", CharSet = CharSet.Unicode, SetLastError = true)]
-    public static extern nint CreateJobObject(nint attributes, string? name);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern bool SetInformationJobObject(nint job, int infoClass, ref JobExtendedLimit info, uint length);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern bool AssignProcessToJobObject(nint job, nint process);
-    [DllImport("kernel32.dll")] public static extern bool CloseHandle(nint handle);
 
     [DllImport("shell32.dll")] public static extern void SHChangeNotify(int eventId, uint flags, nint item1, nint item2);
 }

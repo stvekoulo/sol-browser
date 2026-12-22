@@ -24,7 +24,6 @@ public sealed partial class BrowserController
         Add(T("Rouvrir l’onglet fermé", "Reopen closed tab"), new("tab.reopen"), keywords: "reopen rouvrir fermer onglet");
         Add(T("Navigation privée", "Private browsing"), new("window.private"), keywords: "private incognito privee");
         Add(T("Ouvrir les notes", "Open notes"), new("notes.manage"), keywords: "notes scratchpad");
-        if (!PrivateActive) Add(T("Activer ou arrêter la voix de Sol AI", "Start or stop Sol AI voice"), new("voice.toggle"), keywords: "voice voix micro orb orbe conversation");
         Add(T("Ajouter une note rapide", "Add a quick note"), new("notes.open"), keywords: "notes create ajouter");
         Add(T("Historique", "History"), new("history.open", X: x, Y: 70), keywords: "history historique visites");
         Add(T("Favoris", "Bookmarks"), new("library.open", X: x, Y: 70), keywords: "bookmarks favoris");
@@ -50,11 +49,9 @@ public sealed partial class BrowserController
             }
             if (IsWeb(active.Url) && !active.Url.StartsWith("https://start.sol/", StringComparison.OrdinalIgnoreCase) && !_pages.IsPdf(active.Id))
             {
-                Add(_reading.Contains(active.Id) ? T("Quitter le mode lecteur", "Exit reader mode") : T("Mode lecteur", "Reader mode"), new("reader.toggle", Id: active.Id), keywords: "reader lecture lire ecouter voix");
+                Add(_reading.Contains(active.Id) ? T("Quitter le mode lecteur", "Exit reader mode") : T("Mode lecteur", "Reader mode"), new("reader.toggle", Id: active.Id), keywords: "reader lecture lire");
                 Add(T("Traduire la page", "Translate page"), new("translation.open", Id: active.Id, X: x, Y: 70), keywords: "translate traduction francais anglais");
                 Add(T("Inspecteur de design", "Design inspector"), new("design.toggle", Id: active.Id), keywords: "design css police couleur inspecter survol");
-                Add(T("Lecture à voix haute", "Read aloud"), new("reader.listen", Id: active.Id), keywords: "speech ecouter voix pause reprendre");
-                if (_reading.Contains(active.Id)) Add(T("Arrêter la lecture vocale", "Stop reading aloud"), new("reader.stop", Id: active.Id));
                 Add(_db.IsBookmarked(active.Url) ? T("Retirer des favoris", "Remove bookmark") : T("Ajouter aux favoris", "Add bookmark"), new("bookmark.toggle", Id: active.Id), keywords: "bookmark favoris");
             }
         }

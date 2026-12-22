@@ -6,9 +6,9 @@ public sealed partial class BrowserController
 {
     private void AlwaysApprove(Command command)
     {
-        // Une ancienne carte ou un identifiant inventé ne peut pas accorder un droit permanent.
+        // Une ancienne carte, un identifiant inventé ou une page de connexion ou de paiement ne peut pas accorder un droit permanent.
         if (!AiReady || !new[] { _aiTrace, _chatTrace }.Any(trace =>
-            trace?.Pending is { } pending && pending.Id == command.Id && !pending.Answer.Task.IsCompleted)) return;
+            trace?.Pending is { Sensitive: false } pending && pending.Id == command.Id && !pending.Answer.Task.IsCompleted)) return;
         SetAiAutoApproveActions(true);
     }
 
@@ -23,7 +23,7 @@ public sealed partial class BrowserController
         }
         if (enabled)
             foreach (var trace in new[] { _aiTrace, _chatTrace })
-                if (trace?.Pending is { } pending) pending.Answer.TrySetResult(true);
+                if (trace?.Pending is { Sensitive: false } pending) pending.Answer.TrySetResult(true);
         PublishAiSettings(); PublishChat(); PublishAi();
     }
 }

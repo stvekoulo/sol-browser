@@ -79,16 +79,9 @@
   user-select: text;
 }
 
-.notes-title:focus-visible,
-.notes-writing:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 5px;
-  border-radius: 4px;
-}
 
 .notes-title::placeholder,
-.notes-writing::placeholder,
-.notes-search input::placeholder {
+.notes-writing::placeholder {
   color: var(--text-dim);
 }
 
@@ -134,24 +127,7 @@
   color: var(--text-dim);
 }
 
-.note-metadata input,
-.note-details input,
-.note-reference-picker input,
-.note-modal input {
-  min-width: 0;
-  width: 100%;
-  padding: 8px 10px;
-  font: inherit;
-  color: var(--text);
-  background: var(--bg-tab-hover);
-  border: 1px solid var(--border-card);
-  border-radius: 12px;
-  box-sizing: border-box;
-}
 
-.note-metadata input:focus-visible {
-  outline: 2px solid var(--accent);
-}
 
 .note-format {
   display: flex;
@@ -161,6 +137,7 @@
   border-bottom: 1px solid var(--border-card);
 }
 
+.note-format:has(> .pill-action) { gap: 6px; padding-block: 0 12px; }
 .note-format .notes-tool {
   font-size: 13px;
   min-width: 32px;
@@ -191,7 +168,7 @@
 }
 
 .note-rich-editor .vditor-toolbar {
-  padding: 8px;
+  padding: 8px 10px !important;
   border-radius: 14px;
   flex-wrap: wrap;
 }
@@ -200,19 +177,14 @@
   border-radius: 8px;
 }
 
+/* L’éditeur tiers pose un fond bleu en sombre : le compteur reste un simple texte. */
+.note-rich-editor .vditor-counter { background: transparent; color: inherit; opacity: .7; }
+
 .note-rich-editor .vditor-panel {
   border-radius: 14px;
   box-shadow: 0 8px 28px #0002;
   background: var(--bg-sidebar-card);
   color: var(--text);
-}
-
-.note-audio {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
 }
 
 .note-reference-picker {

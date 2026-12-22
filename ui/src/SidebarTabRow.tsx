@@ -1,5 +1,6 @@
 import { send, type Tab } from './bridge';
 import { t } from './i18n';
+import { ChromeGlass } from './chromeGlass';
 import { Icon } from './Icons';
 import { focusTab, middleClose, sidebarMenu } from './sidebarActions';
 import { startSlotDrag } from './useSidebarDrag';
@@ -31,12 +32,14 @@ export function SidebarTabRow({
     <div
       className={`sidebar-tab${active ? ' active' : ''}${selected ? ' selected' : ''}${tab.asleep ? ' asleep' : ''}`}
       data-id={tab.id}
+      data-glass-host={active ? '' : undefined}
       data-selected={selected || undefined}
       data-private={!!tab.privateMode}
       onContextMenu={e => sidebarMenu('tab.menu', tab.id, e)}
       onMouseDown={e => middleClose(e, tab.id)}
       onAuxClick={e => e.preventDefault()}
     >
+      {active && <ChromeGlass tint={0.78} />}
       <button
         type="button"
         role="tab"

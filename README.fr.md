@@ -2,7 +2,7 @@
 
 # Sol
 
-**Sol browser** est un navigateur web léger pour Windows, avec les onglets dans une carte latérale, les extensions du Chrome Web Store et de Microsoft Edge Add-ons, la voix locale sur Windows x64 et des outils pour les développeurs web. Son interface prend les couleurs de la page affichée.
+**Sol browser** est un navigateur web léger pour Windows, avec les onglets dans une carte latérale, les extensions du Chrome Web Store et de Microsoft Edge Add-ons et des outils pour les développeurs web. Son interface prend les couleurs de la page affichée.
 
 *[English version](README.md)*
 
@@ -67,7 +67,6 @@ Un assistant facultatif qui utilise **votre propre forfait ChatGPT Plus ou Pro**
 - **Actions en un clic.** *Résumer* dans la barre d'adresse ; clic droit sur une sélection pour l'expliquer ou la traduire (six langues), ou dans un champ pour corriger, reformuler ou traduire, puis remplacer le texte.
 - **Panneau de discussion** à droite pour les questions rapides, capable de consulter l'onglet ouvert.
 - **Agent navigateur** : examiner les contraintes et erreurs des formulaires, remplir les champs, utiliser le clavier, extraire des tableaux et liens réels, attendre un résultat, rechercher, dupliquer et épingler les onglets, préparer un espace avec une note. L’agent vérifie les résultats et renouvelle les références périmées avant de réessayer.
-- **Voix locale sur Windows x64 (`Ctrl+M`)** : le son du microphone est segmenté sur l'appareil par Silero VAD et transcrit localement par Parakeet (`transcribe.cpp`), seul le texte transcrit est envoyé à ChatGPT et les réponses sont lues localement par Piper avec le Voice Orb de beUI. Les modèles vocaux ne sont téléchargés que si vous installez la voix, vérifiés par SHA-256 dans `%USERPROFILE%\.sol\voice-models`.
 - **Aide au développement web** : expliquer une erreur console ou réseau avec ChatGPT, proposer un correctif, piloter la capture et les simulations HTTP, ouvrir les DevTools et tester le responsive. Les diagnostics sont transmis uniquement pour l’analyse demandée, avec masquage des secrets connus.
 - **Notes** : chercher, résumer, ou créer une note riche à partir d'une consigne.
 - **Sujets sur la page d'accueil** : favoris et historique classés par catégorie une fois par jour. Désactivé par défaut ; seuls les titres et domaines sont envoyés.
@@ -106,7 +105,6 @@ Get-FileHash .\Sol-1.2.13-win-x64-Setup.exe -Algorithm SHA256
 
 - Aucune télémétrie envoyée à l’auteur de Sol. Sol AI et Sol Cloud sont facultatifs.
 - Favoris, historique, notes, mots de passe et réglages restent sur votre ordinateur, sauf export d'une sauvegarde locale ou envoi d'une archive chiffrée de bout en bout vers Sol Cloud (dont la clé reste uniquement sur votre PC sous Windows DPAPI et s'efface à la déconnexion).
-- Sur Windows x64, la voix locale traite le microphone sur votre PC ; seul le texte transcrit est envoyé à OpenAI si vous êtes connecté, et les modèles vocaux sont téléchargés à la demande depuis Hugging Face.
 - Les connexions que Sol établit de lui-même ou lors de l'usage d'une fonction :
   - les suggestions de recherche, envoyées à votre moteur pendant la saisie dans la barre d'adresse (désactivable) ;
   - la recherche d'une nouvelle version de Sol sur GitLab au démarrage (copies installées seulement) et des mises à jour d'extensions du Chrome Web Store ou de Microsoft Edge Add-ons ;
@@ -123,7 +121,6 @@ Get-FileHash .\Sol-1.2.13-win-x64-Setup.exe -Algorithm SHA256
 | `Ctrl+Maj+N` | Nouvelle fenêtre privée |
 | `Ctrl+Maj+B` | Session isolée de cet onglet |
 | `Ctrl+L` | Barre d'adresse |
-| `Ctrl+M` | Activer ou arrêter la voix de Sol AI (Windows x64) |
 | `Ctrl+Maj+M` / `Ctrl+Maj+Q` | Ouvrir les notes / note rapide |
 | `Ctrl+Maj+P` | Palette de commandes |
 | `Ctrl+Tab` / `Ctrl+Maj+Tab` | Onglet suivant / précédent |
@@ -154,7 +151,7 @@ Fichiers publiables pour les trois architectures : `pwsh tools/publish.ps1 -Arch
 - **Hôte** : C# / .NET 10 avec WinUI 3 (`src/Browser.App`). Il détient tout l'état.
 - **Logique** : du C# simple et testé, sans dépendance à l'interface (`src/Browser.Core`, tests dans `tests/`).
 - **Interface** : React et TypeScript (`ui/`), chargée depuis des fichiers locaux sous une politique de sécurité stricte, avec l'éditeur hors ligne Vditor pour les notes et les composants agents de [beUI](https://beui.dev).
-- **Sol AI & Voix** : l'API Responses de ChatGPT avec *Sign in with ChatGPT* (OAuth PKCE, jetons protégés par Windows DPAPI), les outils de page dans `src/Browser.App/inject/agent.js`, et un moteur vocal local x64 (`tools/voice-worker`, Silero VAD + `transcribe.cpp` + Piper).
+- **Sol AI** : l'API Responses de ChatGPT avec *Sign in with ChatGPT* (OAuth PKCE, jetons protégés par Windows DPAPI) et les outils de page dans `src/Browser.App/inject/agent.js`.
 - **Sol Cloud** : service facultatif de sauvegarde Hono / PostgreSQL / S3 (`cloud/`) ne stockant que des archives scellées sur l'appareil.
 - **Installateur et mises à jour** : [Velopack](https://velopack.io), qui lit les versions publiées dans ce dépôt.
 

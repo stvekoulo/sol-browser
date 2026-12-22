@@ -66,11 +66,10 @@ try{
   await host.wait(()=>state().then(s=>s.items.find(n=>n.id===id)?.files.length===1),'attachment autosaved');
   assert.equal((await state()).attachments[0].mime,'image/png');await click('.note-attachments figure>a');
   assert.equal(await page.evaluate('document.querySelector("dialog").open'),true);assert(await page.evaluate('!!document.querySelector("dialog>.sol-surface-card[data-slot=card]")'),'image preview uses an outer beUI Card');await page.evaluate('document.querySelector("dialog").close()');
-  await page.evaluate(`(async()=>{const context=new AudioContext(),out=context.createMediaStreamDestination(),osc=context.createOscillator();osc.connect(out);osc.start();window.__audioTest=context;window.__originalMic=navigator.mediaDevices.getUserMedia;navigator.mediaDevices.getUserMedia=async()=>out.stream;await context.resume()})()`);
-  await button('Note vocale');await host.wait(()=>page.evaluate(`document.querySelector('.note-audio button')?.textContent==='Terminer l’enregistrement'`),'recorder starts');await delay(1500);await button('Terminer l’enregistrement');
-  await host.wait(()=>state().then(s=>s.items.find(n=>n.id===id)?.files.length===2),'voice note autosaved');
-  assert.equal(await page.evaluate('document.querySelectorAll(".note-attachments audio").length'),1);
-  await page.evaluate('navigator.mediaDevices.getUserMedia=window.__originalMic;window.__audioTest.close()');
+  assert.equal(await page.evaluate(`[...document.querySelectorAll('button')].some(b=>/Note vocale|Voice note/.test(b.textContent))`),false,'no voice recorder');
+  // Un mémo enregistré par une ancienne version reste écoutable.
+  await cmd(page,{type:'notes.attach',id,title:'Note-1.webm',input:'GkXfo59ChoEB'});await host.wait(()=>state().then(s=>s.items.find(n=>n.id===id)?.files.length===2),'older memo kept');
+  await host.wait(()=>page.evaluate('document.querySelectorAll(".note-attachments audio").length===1'),'older memo still plays');
   await cmd(page,{type:'notes.attach',id,title:'temp.png',input:png});await host.wait(()=>state().then(s=>s.items.find(n=>n.id===id)?.files.length===3),'temporary file saved');
   const temporary=(await state()).draft.files.at(-1);await cmd(page,{type:'notes.detach',query:temporary});await host.wait(()=>state().then(s=>s.items.find(n=>n.id===id)?.files.length===2),'file removed');
   assert.equal(JSON.parse(await readFile(resolve(host.profile,'notes-assets.json'),'utf8')).length,2);

@@ -7,6 +7,13 @@ public sealed partial class VideoDownload
     private bool CanResolveAgain(Exception error) => _fallbackPage is { } page && page != _url && VideoSources.IsHttp(page)
         && error is HttpRequestException or HttpIOException or InvalidDataException;
 
+    public void WaitStopped(TimeSpan timeout)
+    {
+        Task? running;
+        lock (_gate) running = _running;
+        try { running?.Wait(timeout); } catch (AggregateException) { }
+    }
+
     private async Task<bool> TryDownloadHlsAsync(CancellationToken ct)
     {
         Directory.CreateDirectory(_directory);
@@ -40,10 +47,11 @@ public sealed partial class VideoDownload
             CompleteOutput();
             return true;
         }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (UnsupportedVideoConversionException) { throw; }
         catch (MissingAudioException) { throw; }
-        catch (Exception error) when (error is HttpRequestException or HttpIOException or IOException or InvalidDataException)
+        catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or OperationCanceledException
+            or TimeoutException or System.Security.Cryptography.CryptographicException)
         {
             TryDeleteDirectory(workDir);
             return false;

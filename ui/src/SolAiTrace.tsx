@@ -5,7 +5,7 @@ import type { AgentActivityItem } from '@/components/agents/agent-activity/types
 import { ApprovalCard } from '@/components/agents/approval-card';
 import './ai-trace.css';
 
-export type AgentState = { steps: { id: string; kind: string; label: string; detail: string; status: string }[]; approval: { id: string; label: string; detail: string } | null } | null;
+export type AgentState = { steps: { id: string; kind: string; label: string; detail: string; status: string }[]; approval: { id: string; label: string; detail: string; sensitive?: boolean } | null } | null;
 
 // Ce que Sol AI fait sur le site ou dans les notes, en direct, et l'accord demandé avant d'agir sur une page.
 export default function SolAiTrace({ agent, busy }: { agent: AgentState; busy: boolean }) {
@@ -19,8 +19,10 @@ export default function SolAiTrace({ agent, busy }: { agent: AgentState; busy: b
     {agent.approval && <div className="ai-approval" key={agent.approval.id}><ApprovalCard title={agent.approval.label} description={agent.approval.detail || t('Sol AI veut agir sur la page.', 'Sol AI wants to act on the page.')}
       approveLabel={t('Autoriser', 'Allow')} rejectLabel={t('Refuser', 'Decline')} pendingLabel={t('Votre accord', 'Your approval')}
       onApprove={() => send({ type: 'ai.approve', id: agent.approval!.id, index: 1 })} onReject={() => send({ type: 'ai.approve', id: agent.approval!.id, index: 0 })} />
-      <button className="pill-action ai-approval-always" onClick={() => send({ type: 'ai.approve.always', id: agent.approval!.id })}>{t('Toujours autoriser', 'Always allow')}</button>
-      <p className="ai-approval-hint">{t('Pour toutes vos demandes dans ce profil, sur tous les sites. Modifiable dans Paramètres → Sol.', 'For all your requests in this profile, across all sites. Change in Settings → Sol.')}</p>
+      {agent.approval.sensitive
+        ? <p className="ai-approval-hint">{t('Page de connexion ou de paiement : Sol AI redemande toujours votre accord.', 'Sign-in or payment page: Sol AI always asks again.')}</p>
+        : <><button className="pill-action ai-approval-always" onClick={() => send({ type: 'ai.approve.always', id: agent.approval!.id })}>{t('Toujours autoriser', 'Always allow')}</button>
+      <p className="ai-approval-hint">{t('Pour vos demandes dans ce profil, sauf sur les pages de connexion et de paiement. Modifiable dans Paramètres → Sol.', 'For your requests in this profile, except on sign-in and payment pages. Change in Settings → Sol.')}</p></>}
     </div>}
   </div>;
 }

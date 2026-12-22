@@ -10,7 +10,7 @@ for (let frame = 0; frame < 180; frame++) {
   samples.push(value);
 }
 samples.push(1);
-export function useFanMotion(on: boolean, inline: boolean, spots: { x: number; y: number }[], deep: number, closed: () => void) {
+export function useFanMotion(on: boolean, inline: boolean, spots: { x: number; y: number }[], deep: number | null, closed: () => void) {
   const element = useRef<HTMLDivElement>(null), first = useRef(true);
   useLayoutEffect(() => {
     const buttons = [...(element.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
@@ -19,10 +19,10 @@ export function useFanMotion(on: boolean, inline: boolean, spots: { x: number; y
       return;
     }
     const animations = buttons.map((button, index) => {
-      const end = inline ? { x: 0, y: 8 } : { x: -deep - spots[index].x, y: deep - spots[index].y };
+      const end = inline ? { x: 0, y: 8 } : deep === null ? { x: 0, y: 0 } : { x: -deep - spots[index].x, y: deep - spots[index].y };
       const matrix = new DOMMatrix(getComputedStyle(button).transform);
-      const start = first.current ? { x: end.x, y: end.y, scale: .82 } : { x: matrix.e, y: matrix.f, scale: matrix.a };
-      const target = on ? { x: 0, y: 0, scale: 1 } : { ...end, scale: .82 };
+      const start = first.current ? { x: end.x, y: end.y, scale: deep === null ? 0 : .82 } : { x: matrix.e, y: matrix.f, scale: matrix.a };
+      const target = on ? { x: 0, y: 0, scale: 1 } : { ...end, scale: deep === null ? 0 : .82 };
       return button.animate(samples.map(progress => ({ transform: `translate(${start.x + (target.x - start.x) * progress}px, ${start.y + (target.y - start.y) * progress}px) scale(${start.scale + (target.scale - start.scale) * Math.min(progress, 1)})` })), {
         duration: (samples.length - 1) * 16.67, delay: (on ? index : buttons.length - 1 - index) * 49.5, fill: 'both', easing: 'linear',
       });

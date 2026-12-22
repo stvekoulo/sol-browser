@@ -14,7 +14,6 @@ import { t } from './i18n';
 import { aiError } from './solAiMessages';
 import SolAiTrace, { type AgentState } from './SolAiTrace';
 import SolMarkdown from './SolMarkdown';
-import { voiceError, type VoiceState } from './solVoiceState';
 
 const suggestions = (focus?: string) =>
   focus === 'developer'
@@ -45,7 +44,6 @@ export function SolChatMessages({
   focus,
   agent,
   error,
-  voice,
   onPickSuggestion,
 }: {
   messages: { from: 'user' | 'assistant'; text: string; files?: string[] }[];
@@ -54,7 +52,6 @@ export function SolChatMessages({
   focus?: string;
   agent?: AgentState;
   error: string | null;
-  voice?: VoiceState;
   onPickSuggestion: (text: string) => void;
 }) {
   return (
@@ -124,11 +121,6 @@ export function SolChatMessages({
       {error && error !== 'cancelled' && (
         <p role="alert" className="sol-chat-error">
           {aiError(error)}
-        </p>
-      )}
-      {voice?.error && (
-        <p role="alert" className="sol-chat-error">
-          {voiceError(voice.error)}
         </p>
       )}
     </MessageScroller>

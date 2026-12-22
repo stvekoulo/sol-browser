@@ -1,11 +1,10 @@
 /* Sauvegarde en ligne : carte beUI, même rythme que les cartes d'extensions. */
-.sol-cloud { display:flex; flex-direction:column; gap:12px; margin-block:8px; }
+.sol-cloud { display:flex; flex-direction:column; gap:12px; margin-block:12px; }
 .sol-cloud[hidden] { display:none; }
 .sol-cloud-head { display:flex; align-items:center; gap:12px; min-width:0; }
 .sol-cloud-head .setting-text { flex:1; min-width:0; }
 .sol-cloud-head .row-sub { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sol-cloud-form { display:flex; flex-direction:column; gap:12px; }
-.sol-cloud-form label { padding:0; font-size:13px; font-weight:500; }
 .sol-cloud-tabs .sol-tabs-wrap,.sol-cloud-tabs .sol-tabs-list { width:100%; }
 .sol-cloud-tabs .sol-tabs-list > div { flex:1; min-width:0; }
 .sol-cloud-tabs .sol-tab { width:100%; justify-content:center; }

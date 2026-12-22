@@ -76,7 +76,6 @@ export function WelcomeCloud({ cloud }: { cloud: CloudState }) {
           {!cloud.email && (
             <Input
               className="welcome-field"
-              classNames={{ field: 'welcome-input-shell' }}
               label={t('Adresse e-mail', 'Email')}
               type="email"
               autoComplete="email"
@@ -88,7 +87,6 @@ export function WelcomeCloud({ cloud }: { cloud: CloudState }) {
           {!cloud.email && (
             <Input
               className="welcome-field"
-              classNames={{ field: 'welcome-input-shell' }}
               label={t('Mot de passe du compte', 'Account password')}
               type="password"
               autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
@@ -99,7 +97,6 @@ export function WelcomeCloud({ cloud }: { cloud: CloudState }) {
           {cloud.email && (
             <Input
               className="welcome-field"
-              classNames={{ field: 'welcome-input-shell' }}
               label={t('Clé de sauvegarde', 'Backup key')}
               type="password"
               autoComplete="off"

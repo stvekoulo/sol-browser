@@ -1,0 +1,50 @@
+/* Verre des vues à part : menus, réglages, encart, notes, conversation, nouvel onglet. Ce sont des fenêtres séparées,
+   sans rien derrière elles à déformer : la matière y est donc dessinée ici, sans le moteur de la coque. */
+:root,[data-surface-theme] {
+  /* Les halos de la coque, un peu plus doux sous du texte ; transparents quand le site n'a pas de couleur. */
+  --sheet-near:oklch(from var(--site-accent) 0.9 min(c * 0.36, 0.047) h);
+  --sheet-far:oklch(from var(--site-accent) 0.905 min(c * 0.32, 0.044) h);
+  --sheet-sheen:rgb(255 255 255 / 58%);
+  /* Lisibles jusque dans le halo : contraste mesuré d'au moins 4,5. */
+  --danger-text:#ad1d2a; --on-accent:#ffffff;
+  --glass-sheet:
+    linear-gradient(180deg,var(--sheet-sheen),transparent 110px),
+    radial-gradient(ellipse 75% 280px at 0 100%,var(--sheet-near,transparent),transparent),
+    radial-gradient(ellipse 70% 220px at 100% 0,var(--sheet-far,transparent),transparent),
+    var(--bg-sidebar-card);
+}
+:root[data-theme="dark"],[data-surface-theme="dark"] {
+  --sheet-near:oklch(from var(--site-accent) 0.34 min(c * 0.36, 0.07) h);
+  --sheet-far:oklch(from var(--site-accent) 0.27 min(c * 0.28, 0.05) h);
+  --sheet-sheen:rgb(255 255 255 / 5%);
+  --danger-text:#ff8088; --on-accent:#0b0b0f;
+}
+
+/* Panneaux : un reflet à l’intérieur, ni contour ni lueur autour. */
+.sol-surface-card[data-slot=card] { background:var(--glass-sheet); }
+.download-stack-dock.sol-surface-card { background:var(--glass-sheet)!important; }
+body .sol-chat,body .notes-workspace { background:var(--glass-sheet); }
+body .notes-workspace .notes-browser { background:color-mix(in oklab,var(--bg-sidebar-card) 34%,transparent); }
+
+/* Boutons */
+.pill-action:not(.primary,.danger,.on),.ext-stores button,.sessions-popup .session-create {
+  background:var(--glass-face); box-shadow:var(--glass-edge);
+}
+.pill-action:not(.primary,.danger,.on):hover,.ext-stores button:hover,.sessions-popup .session-create:hover {
+  background:var(--glass-face-hover); box-shadow:var(--glass-edge);
+}
+.pill-action:is(.primary,.danger) { box-shadow:inset 0 1px 0 rgb(255 255 255 / 32%),0 2px 5px -2px rgb(0 0 0 / 22%); }
+
+/* Sélecteurs : creusés dans la surface. Les champs ont leur propre contour (fields.css). */
+.popup-segment,.sol-tabs-wrap,.sol-glass-tabs .sol-glass-track {
+  box-shadow:var(--glass-well);
+}
+.sol-switch [role="switch"]:not([aria-checked="true"]) { background:color-mix(in oklab,var(--text) 44%,transparent); border-color:transparent; }
+
+/* Sur une image de fond, ces cartes floutent vraiment ce qui passe derrière elles. */
+:root[data-wallpaper="true"] :is(.start-heading,.start-more,.start-groups > button,.start-category) { backdrop-filter:blur(16px) saturate(1.3); }
+
+@media (forced-colors:active),(prefers-reduced-transparency:reduce) {
+  :root,[data-surface-theme] { --glass-sheet:var(--bg-sidebar-card); --glass-face:var(--bg-pill-solid-hover); --glass-face-hover:var(--bg-pill-solid-hover); }
+  :root[data-wallpaper="true"] :is(.start-heading,.start-more,.start-groups > button,.start-category) { backdrop-filter:none; background:var(--bg-popup); }
+}

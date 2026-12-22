@@ -7,20 +7,18 @@ namespace Browser.Core;
 /// <summary>Une extension décompressée : son dossier, et ce que son manifeste annonce.</summary>
 /// <param name="Popup">Page ouverte par son bouton, s'il y en a une.</param>
 /// <param name="Options">Page de ses réglages, s'il y en a une.</param>
-/// <param name="From">Navigateur où elle a été trouvée ; vide pour une extension déjà dans Sol.</param>
 /// <param name="Permissions">Permissions, accès aux sites et adresses où elle injecte ses scripts.</param>
 /// <param name="Store">Publiée sur le Chrome Web Store : Sol peut y chercher ses mises à jour.</param>
-public sealed record ExtensionInfo(string Id, string Name, string Version, string Folder, string? Popup, string? Options, string From = "", string[]? Permissions = null, bool Store = false, string? SidePanel = null);
+public sealed record ExtensionInfo(string Id, string Name, string Version, string Folder, string? Popup, string? Options, string[]? Permissions = null, bool Store = false, string? SidePanel = null);
 
 /// <summary>
 /// Extensions pour navigateurs Chromium. Le moteur de Sol les charge depuis un dossier ; il n'a ni boutique ni mise à
-/// jour. Sol reprend donc celles que l'utilisateur a déjà dans ses autres navigateurs (elles y sont rangées sous
-/// « Extensions/&lt;identifiant&gt;/&lt;version&gt; ») ou un dossier qu'il désigne, et en garde sa propre copie.
+/// jour. Sol les prend donc dans les boutiques Chrome et Edge ou dans un dossier désigné, et en garde sa propre copie.
 /// </summary>
 public static class ExtensionCatalog
 {
     /// <summary>Lit le manifeste d'un dossier d'extension ; null si ce n'en est pas un.</summary>
-    public static ExtensionInfo? Read(string folder, string id, string from = "")
+    public static ExtensionInfo? Read(string folder, string id)
     {
         try
         {
@@ -32,7 +30,7 @@ public static class ExtensionCatalog
             var options = Text(root, "options_page") ?? (root.TryGetProperty("options_ui", out var ui) ? Text(ui, "page") : null);
             return new ExtensionInfo(id, Localized(folder, root, name), Text(root, "version") ?? "", folder,
                 action.ValueKind == JsonValueKind.Object && Text(action, "default_popup") is { Length: > 0 } popup ? popup : null,
-                options is { Length: > 0 } ? options : null, from,
+                options is { Length: > 0 } ? options : null,
                 new[] { "permissions", "host_permissions" }.SelectMany(field => Strings(root, field))
                     .Concat(root.TryGetProperty("content_scripts", out var scripts) && scripts.ValueKind == JsonValueKind.Array
                         ? scripts.EnumerateArray().SelectMany(script => Strings(script, "matches")) : []).Distinct().ToArray(),
@@ -72,46 +70,8 @@ public static class ExtensionCatalog
         return name;
     }
 
-    /// <summary>Les extensions installées dans les profils d'un navigateur (son dossier « User Data »), dans leur version la plus récente.</summary>
-    public static IReadOnlyList<ExtensionInfo> Scan(string userData, string browserName)
-    {
-        var found = new Dictionary<string, ExtensionInfo>();
-        if (!Directory.Exists(userData)) return [];
-        foreach (var profile in Folders(userData).Append(userData))
-        {
-            var extensions = Path.Combine(profile, "Extensions");
-            if (!Directory.Exists(extensions)) continue;
-            foreach (var dir in Folders(extensions))
-            {
-                var id = Path.GetFileName(dir);
-                if (!IsId(id) || found.ContainsKey(id) || BuiltIn.Contains(id)) continue;
-                var latest = Folders(dir).OrderByDescending(v => VersionOf(Path.GetFileName(v))).FirstOrDefault();
-                if (latest is not null && Read(latest, id, browserName) is { } info && !info.Name.StartsWith("__MSG_", StringComparison.Ordinal)) found[id] = info;
-            }
-        }
-        return found.Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
-    }
-
-    private static string[] Folders(string path)
-    {
-        try { return Directory.GetDirectories(path); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return []; }
-    }
-
-    // Composants que les navigateurs installent pour eux-mêmes : ils n'ont rien à faire dans un autre navigateur.
-    private static readonly HashSet<string> BuiltIn =
-    [
-        "nmmhkkegccagdldgiimedpiccmgmieda", // Chrome Web Store Payments
-        "jmjflgjpcpepeafmmgdpfkogkghcpiha", // Edge relevant text changes
-        "mhjfbmdgcfjbbpaeojofohoefgiehjai", // lecteur PDF
-        "ahfgeienlihckogmohjhadlkjgocpleb", // Web Store
-    ];
-
     /// <summary>Un identifiant d'extension : 32 lettres de « a » à « p ».</summary>
     public static bool IsId(string id) => id.Length == 32 && id.All(c => c is >= 'a' and <= 'p');
-
-    private static Version VersionOf(string folderName) =>
-        Version.TryParse(folderName.Split('_')[0], out var v) ? v : new Version(0, 0);
 
     /// <summary>Copie une extension dans le dossier de Sol (sans les fichiers de vérification du navigateur d'origine) et renvoie la copie.</summary>
     public static string CopyTo(string source, string target)

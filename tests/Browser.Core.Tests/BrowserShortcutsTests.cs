@@ -13,9 +13,10 @@ public class BrowserShortcutsTests
         Assert.Equal("Ctrl+Maj+P", BrowserShortcuts.TextFor("palette.open", false));
         Assert.Equal("Ctrl+Shift+P", BrowserShortcuts.TextFor("palette.open", true));
         Assert.Equal("F9", BrowserShortcuts.TextFor("reader.toggle", false));
-        Assert.Equal("Ctrl+M", BrowserShortcuts.TextFor("voice.toggle", false));
-        Assert.Single(shortcuts, s => s.Action.StartsWith("voice.", StringComparison.Ordinal));
-        Assert.Equal(new Command("voice.toggle"), CommandParser.Parse("{\"type\":\"voice.toggle\"}"));
+        // Sol Voice et la lecture à voix haute sont retirés : leurs raccourcis reviennent aux sites, leurs commandes sont refusées.
+        Assert.DoesNotContain(shortcuts, s => (s.Key, s.Modifiers) is (0x4D, 2) or (0x55, 6) or (0x58, 6));
+        foreach (var voice in new[] { "voice.toggle", "voice.listen", "voice.install", "reader.listen", "reader.stop" })
+            Assert.Null(CommandParser.Parse($$"""{"type":"{{voice}}","id":"t1"}"""));
         Assert.All(shortcuts.Where(s => (s.Modifiers & 1) != 0), alt =>
             Assert.Contains(shortcuts, alternative => alternative.Action == alt.Action && (alternative.Modifiers & 1) == 0));
         // Réflexes de Chrome : Alt+D et F6, Ctrl+Page suivante/précédente, Ctrl+Maj+R, Ctrl+F5, Ctrl+Maj+J.

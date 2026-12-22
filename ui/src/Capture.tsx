@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { Card } from '@/components/motion/card';
+import { Checkbox } from '@/components/motion/checkbox';
+import PanelClose from './PanelClose';
 import { onMessage, send } from './bridge';
 import { t, useLang } from './i18n';
 import { Icon } from './Icons';
@@ -201,23 +203,22 @@ export default function Capture() {
                 </button>
               ))}
             </div>
-            <label
+            <span
               title={t(
                 'Inclut la barre du haut, le panneau latéral et les onglets affichés.',
                 'Includes the top bar, sidebar and displayed tabs.',
               )}
             >
-              <input
+              <Checkbox
                 className="capture-browser"
-                type="checkbox"
+                label={t('Inclure le navigateur', 'Include browser')}
                 checked={includeBrowser}
-                onChange={e => {
-                  setIncludeBrowser(e.target.checked);
+                onCheckedChange={checked => {
+                  setIncludeBrowser(checked);
                   if (mode === 'full') setMode('visible');
                 }}
               />
-              {t('Inclure le navigateur', 'Include browser')}
-            </label>
+            </span>
             <button
               className="capture-action"
               onClick={() => {
@@ -228,9 +229,7 @@ export default function Capture() {
             >
               {t('Capturer', 'Capture')}
             </button>
-            <button className="capture-close" aria-label={t('Fermer', 'Close')} onClick={close}>
-              ×
-            </button>
+            <PanelClose onClick={close} />
           </div>
           <p className={error ? 'capture-error' : 'capture-hint'}>
             {error ||

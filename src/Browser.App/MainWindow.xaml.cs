@@ -148,7 +148,7 @@ public sealed partial class MainWindow : Window
 
     private void WireUiShortcutFallback()
     {
-        // Repli local sur l'interface lorsque Ctrl+D / Ctrl+M ne sont pas interceptés globalement pendant un appel WebRTC.
+        // Repli local sur l'interface lorsque Ctrl+D n'est pas intercepté globalement pendant un appel WebRTC.
         Ui.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler((_, e) =>
         {
             if (_controller is not { IsReady: true, ActiveTabUsesMediaDevices: true }) return;
@@ -156,9 +156,7 @@ public sealed partial class MainWindow : Window
             var shift = (Win32Interop.GetAsyncKeyState(0x10) & 0x8000) != 0;
             var alt = (Win32Interop.GetAsyncKeyState(0x12) & 0x8000) != 0;
             if (!ctrl || shift || alt) return;
-            var key = (uint)e.Key;
-            if (key == 0x44) { e.Handled = true; _controller.Shortcut("bookmark.toggle"); }
-            else if (key == 0x4D) { e.Handled = true; _controller.Shortcut("reader.listen"); }
+            if ((uint)e.Key == 0x44) { e.Handled = true; _controller.Shortcut("bookmark.toggle"); }
         }), true);
     }
 

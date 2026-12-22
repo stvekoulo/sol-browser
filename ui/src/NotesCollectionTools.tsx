@@ -1,3 +1,4 @@
+import { ListChecks } from 'lucide-react';
 import { Button } from '@/components/motion/button/base';
 import { Input } from '@/components/motion/input';
 import { t } from './i18n';
@@ -36,8 +37,7 @@ export default function NotesCollectionTools({
     <div className="notes-collection-tools">
       <Input
         type="search"
-        className="notes-search sol-note-search"
-        classNames={{ field: 'sol-note-search-field' }}
+        className="notes-search"
         aria-label={t('Rechercher dans les notes', 'Search notes')}
         title="#tag · type:task · has:file · before:2026-12-01"
         placeholder={t('Rechercher…', 'Search…')}
@@ -70,7 +70,7 @@ export default function NotesCollectionTools({
           aria-pressed={selecting}
           onClick={toggleSelection}
         >
-          ☑
+          <ListChecks size={16} strokeWidth={1.75} aria-hidden />
         </Button>
       </div>
     </div>

@@ -36,7 +36,7 @@ const query=async value=>{
   await delay(100);
 };
 const checkSearch=async()=>{
-  const layout=await panel.evaluate('(()=>{const root=document.querySelector(".net-search"),field=root.querySelector(".sol-popup-input-field"),input=root.querySelector("input"),icon=root.querySelector(".sol-animated-icon"),r=field.getBoundingClientRect(),z=Number(document.body.style.zoom)||1;return {width:r.width,fill:Math.abs(r.width-root.getBoundingClientRect().width),gap:input.getBoundingClientRect().left+parseFloat(getComputedStyle(input).paddingLeft)*z-icon.getBoundingClientRect().right}})()');
+  const layout=await panel.evaluate('(()=>{const root=document.querySelector(".net-search"),field=root.closest(".sol-field")??root.querySelector(".sol-field"),input=root.querySelector("input"),icon=root.querySelector("svg"),r=field.getBoundingClientRect(),z=Number(document.body.style.zoom)||1;return {width:r.width,fill:Math.abs(r.width-root.getBoundingClientRect().width),gap:input.getBoundingClientRect().left+parseFloat(getComputedStyle(input).paddingLeft)*z-icon.getBoundingClientRect().right}})()');
   assert.ok(layout.width>=220&&layout.fill<1&&layout.gap>=6,`search field fills its space and separates text from its icon: ${JSON.stringify(layout)}`);
 };
 const design=expression=>page.evaluate(`(()=>{const root=document.getElementById('sol-design-view').shadowRoot;${expression}})()`);
@@ -60,7 +60,7 @@ try{
   await host.wait(async()=>(await network()).items.some(r=>r.status===404&&r.ms!==null),'network rows captured');
   assert.ok(!JSON.stringify(await network()).includes('fixture-secret'),'known secrets redacted from list and console');
   await query('GET 404');assert.equal(await panel.evaluate('document.querySelectorAll(".net-row").length'),1,'URL/method/status search');
-  await query('');await panel.evaluate(`document.querySelectorAll('.net-controls .net-filters')[1].querySelectorAll('[role=tab]')[1].click()`);
+  await query('');await panel.evaluate(`document.querySelectorAll('.net-controls .net-filters')[1].querySelectorAll('[role=radio]')[1].click()`);
   await panel.evaluate(`document.querySelector('.net-row').click()`);
   await host.wait(()=>panel.evaluate('!!document.querySelector(".net-detail")'),'detail opens');
   await panel.evaluate(`Array.from(document.querySelectorAll('.net-detail .net-copy')).find(b=>b.textContent.includes('cURL')).click()`);

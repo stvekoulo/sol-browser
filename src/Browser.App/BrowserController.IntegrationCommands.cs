@@ -144,7 +144,6 @@ public sealed partial class BrowserController
             case "import.run": _ = ImportAsync(id, c.Query!); return true;
             case "import.csv": _ = ImportCsvAsync(fromSettings: c.Id == "settings"); return true;
             case "extensions.open": _ = OpenExtensionsAsync(); return true;
-            case "extension.add": _ = AddExtensionAsync(id); return true;
             case "extension.folder": _ = AddExtensionFolderAsync(); return true;
             case "extension.devmode":
                 _settings.ExtensionDeveloperMode = !_settings.ExtensionDeveloperMode;
@@ -184,7 +183,6 @@ public sealed partial class BrowserController
             case "update.restart":
                 if (Program.Update is not { Ready: true }) return true;
                 FlushSessionSave();
-                CloseVoice(release: true);
                 JsonFileStore.Save(AppPaths.Settings, _settings);
                 Program.RestartToUpdate();
                 return true;

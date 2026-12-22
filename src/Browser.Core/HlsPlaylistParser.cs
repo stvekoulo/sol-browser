@@ -134,12 +134,16 @@ public static class HlsPlaylistParser
                 }
                 activeKey = new HlsKey(keyUri, iv);
             }
-            else if (line.StartsWith("#EXT-X-MAP:", StringComparison.Ordinal) && initMap is null)
+            else if (line.StartsWith("#EXT-X-MAP:", StringComparison.Ordinal))
             {
                 var attrs = ParseAttributes(line["#EXT-X-MAP:".Length..]);
                 if (!attrs.TryGetValue("URI", out var rawMapUri) || ResolveHttp(baseUri, rawMapUri) is not { } mapUri) continue;
                 var (off, len) = ParseByteRange(attrs.GetValueOrDefault("BYTERANGE"), 0);
-                initMap = new HlsSegment(mapUri, -1, off, len, null);
+                // Une clé déclarée avant l'en-tête le chiffre aussi (RFC 8216, 4.3.2.5).
+                var map = new HlsSegment(mapUri, -1, off, len, activeKey);
+                // Plusieurs en-têtes ne se recollent pas bout à bout : l'autre moteur s'en charge.
+                if (initMap is not null && (initMap.Url, initMap.ByteRangeOffset, initMap.ByteRangeLength) != (map.Url, off, len)) return (HlsParseStatus.Invalid, null);
+                initMap ??= map;
             }
             else if (line.StartsWith("#EXT-X-BYTERANGE:", StringComparison.Ordinal))
             {

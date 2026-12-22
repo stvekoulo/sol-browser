@@ -21,7 +21,6 @@ public sealed partial class BrowserController
         ShowMenu(x - Scaled(260), y, entries);
     }
 
-    private Dictionary<string, ExtensionInfo> _extensionOffers = new();
     private List<object> _pinnedExtensions = [];
     private bool _pinsInitialized;
     private string? _pinProfileName;
@@ -36,14 +35,12 @@ public sealed partial class BrowserController
     private async Task<string> ExtensionsJsonAsync()
     {
         var installed = new List<object>();
-        var have = new HashSet<string>();
         if (EngineProfile is { } profile)
         {
             await SharedExtensions.SyncAsync(profile);
             foreach (var (id, enabled) in await SharedExtensions.SnapshotAsync())
             {
                 if (enabled is null || !ExtensionCatalog.IsId(id) || ExtensionCatalog.Read(ExtensionFolder(id), id) is not { } info) continue;
-                have.Add(id);
                 installed.Add(new
                 {
                     id, name = info.Name, version = info.Version, enabled = enabled.Value, page = true, options = info.Options is not null,
@@ -52,14 +49,6 @@ public sealed partial class BrowserController
                 });
             }
         }
-        _extensionOffers = await Task.Run(() => BrowserImport.Detect(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData))
-            .SelectMany(source => ExtensionCatalog.Scan(source.UserData, source.Name))
-            .Where(e => !have.Contains(e.Id) && !e.Name.StartsWith("Comet", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First()));
-        var offers = _extensionOffers;
-        var available = await Task.Run(() => offers.Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(e => new { id = e.Id, name = e.Name, version = e.Version, from = e.From, icon = ExtensionCatalog.Icon(e.Folder) })
-            .ToArray());
         return JsonSerializer.Serialize(new
         {
             popup = "extensions",
@@ -67,7 +56,6 @@ public sealed partial class BrowserController
             devMode = _settings.ExtensionDeveloperMode,
             updates = _extensionCheck,
             installed,
-            available,
         });
     }
 

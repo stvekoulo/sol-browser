@@ -96,6 +96,7 @@ public sealed partial class BrowserController
             if (!saved.Completed && saved.Parallel && saved.Uri is { Length: > 0 }
                 && FileDownload.RestorePaused(saved.Uri, saved.Path, saved.Referer, saved.UserAgent ?? "") is { } restored)
             {
+                restored.CookieSource = () => CurrentCookiesAsync("", false, saved.Uri, saved.Referer);
                 AddVideoDownload("", restored, start: false);
                 continue;
             }

@@ -72,47 +72,15 @@
   background: var(--bg-tab-hover);
 }
 
-.notes-tool:focus-visible,
-.notes-menu summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 
 .notes-tool:active,
 .notes-preview:active {
   transform: scale(0.96);
 }
 
-.notes-search {
-  margin: 0 14px 14px;
-  padding: 9px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--border-card);
-  border-radius: 999px;
-  background: var(--bg-tab-hover);
-}
 
-.notes-search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  outline: none;
-}
 
-.notes-search:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 
-.notes-search input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
 
 .notes-private {
   margin: 0 20px 12px;
@@ -202,8 +170,13 @@
 }
 
 .note-tag-row .notes-menu summary {
-  padding: 5px;
-  min-height: 30px;
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.note-tag-row .notes-menu summary:hover {
+  background: var(--bg-tab-hover);
 }
 
 .notes-browser footer {
@@ -211,6 +184,7 @@
   border-top: 1px solid var(--border-card);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   flex: none;
 }
@@ -224,10 +198,6 @@
 .notes-menu summary {
   list-style: none;
   cursor: pointer;
-  padding: 8px 10px;
-  min-height: 34px;
-  border-radius: 999px;
-  background: var(--bg-tab-hover);
   display: flex;
   align-items: center;
 }

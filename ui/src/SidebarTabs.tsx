@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { send, type State } from './bridge';
 import { t } from './i18n';
@@ -186,7 +187,7 @@ export function SidebarTabs({
             {t('Créer un groupe', 'Create group')}
           </button>
           <button type="button" className="pill-action" aria-label={t('Annuler la sélection', 'Clear selection')} onClick={() => send({ type: 'tabs.selection.clear' })}>
-            ×
+            <X size={14} strokeWidth={1.75} aria-hidden />
           </button>
         </div>
       )}

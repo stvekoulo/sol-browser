@@ -23,22 +23,32 @@ const samples=[
 try{
  ui=await host.launch(720);
  await host.wait(()=>ui.evaluate('window.__sidebarState.tabs.every(t=>!t.loading)'),'initial local tabs loaded');await delay(800);
- const observed = new Map();
+ const observed = new Map();let worst=21;
  for(const {name,expected,...theme} of samples){
   // Measure in the same task: periodic native theme messages can replace a fixture between CDP calls.
-  const colors=await ui.evaluate(`(()=>{chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify({event:'theme',mode:'page',...theme})}}));const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const c=canvas.getContext('2d'),pixel=color=>{c.clearRect(0,0,1,1);c.fillStyle=color;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data]},side=getComputedStyle(document.querySelector('.workspace-sidebar'));return {applied:document.documentElement.style.getPropertyValue('--page-bg'),top:pixel(getComputedStyle(document.querySelector('.workspace')).backgroundColor),side:pixel(side.backgroundColor),text:pixel(side.color),image:side.backgroundImage}})()`);
+  const colors=await ui.evaluate(`(()=>{chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify({event:'theme',mode:'page',...theme})}}));const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const c=canvas.getContext('2d'),paint=(...layers)=>{c.clearRect(0,0,1,1);for(const color of layers){c.fillStyle='#f0f';c.fillStyle=color;c.fillRect(0,0,1,1)}return [...c.getImageData(0,0,1,1).data]},shell=getComputedStyle(document.querySelector('.workspace')),side=getComputedStyle(document.querySelector('.workspace-sidebar')),v=(style,name)=>style.getPropertyValue(name),top=shell.backgroundColor,veil=side.backgroundColor;const surfaces={top:paint(top),side:paint(top,veil),halo:paint(top,v(shell,'--chrome-glow'),veil),haloFar:paint(top,v(shell,'--chrome-glow-far'),veil),active:paint(top,veil,v(side,'--bg-active-tab'))};const texts={};for(const [key,layers] of Object.entries({side:[top,veil],halo:[top,v(shell,'--chrome-glow'),veil],haloFar:[top,v(shell,'--chrome-glow-far'),veil],active:[top,veil,v(side,'--bg-active-tab')]}))texts[key]=[paint(...layers,side.color),paint(...layers,v(side,'--text-dim'))];return {applied:document.documentElement.style.getPropertyValue('--page-bg'),accent:v(shell,'--site-chrome-accent')&&paint(v(shell,'--site-chrome-accent')),surfaces,texts}})()`);
   const dark = theme.mode === 'dark' || (theme.mode === 'system' ? theme.systemDark : theme.mode === 'light' ? false : theme.dark);
   assert.equal(colors.applied,expected??(dark?'rgb(9, 9, 11)':'#eef0e2'),`${name}: the requested theme was applied`);
   observed.set(name, colors);
-  assert.deepEqual(colors.top,colors.side,`${name}: sidebar and top have the same surface color`);
-  assert.equal(colors.image,'none',`${name}: no gradient creates a seam at the top`);
-  assert.equal(colors.top[3],255,`${name}: chrome stays opaque`);
+  const {surfaces,texts}=colors;
+  assert.equal(surfaces.top[3],255,`${name}: chrome stays opaque`);
+  const gap=Math.max(...[0,1,2].map(i=>Math.abs(surfaces.top[i]-surfaces.side[i])));
+  assert.ok(gap<=6,`${name}: sidebar and top read as one surface (${gap})`);
   const luminance=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-  const a=luminance(colors.side),b=luminance(colors.text);
-  assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,`${name}: sidebar text stays readable`);
+  for(const [key,pair] of Object.entries(texts))for(const [n,text] of pair.entries()){
+   const a=luminance(surfaces[key]),b=luminance(text),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   worst=Math.min(worst,ratio);
+   assert.ok(ratio>=4.5,`${name}: ${n?'dim ':''}text on ${key} stays readable (${ratio.toFixed(2)})`);
+  }
+  // The site's hue survives the softening: a blue site must not turn the chrome mauve.
+  if(colors.accent){
+   const hue=([r,g,b])=>{const max=Math.max(r,g,b),d=max-Math.min(r,g,b);return d<4?null:60*(max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4);};
+   const from=hue(colors.accent),to=hue(surfaces.halo),drift=Math.abs((to-from+540)%360-180);
+   assert.ok(to!==null&&drift<=30,`${name}: chrome keeps the site's hue (${drift.toFixed(0)}°)`);
+  }
  }
  assert.deepEqual(observed.get('forced-light'),observed.get('system-light'));
  assert.deepEqual(observed.get('forced-dark'),observed.get('system-dark'));
- assert.notDeepEqual(observed.get('blue').side, observed.get('red').side, 'site tint remains dynamic');
- console.log(JSON.stringify({passed:'matching sidebar and top colors; yellow/red/blue/neutral/dark; forced themes; private mode; tint disabled; opaque surfaces and text contrast',evidence:host.base}));
+ assert.notDeepEqual(observed.get('blue').surfaces, observed.get('red').surfaces, 'site tint remains dynamic');
+ console.log(JSON.stringify({passed:'one surface for sidebar and top; site hue kept; yellow/red/blue/neutral/dark; forced themes; private mode; tint disabled; opaque surfaces and text contrast',worstContrast:+worst.toFixed(2),evidence:host.base}));
 }finally{if(ui)await host.close(ui).catch(()=>{});await host.dispose()}

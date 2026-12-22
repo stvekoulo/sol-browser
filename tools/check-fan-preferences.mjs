@@ -55,10 +55,10 @@ try {
   assert.equal((await settings()).FanTrigger,2,'right click is the initial setting');
   assert.equal(await start.evaluate('document.querySelectorAll(".nod,.nod-act,sol-fan").length'),0,'no fan integration on start');
   await hover(web,'#card');assert.equal(await webButtons(),0,'no automatic fan by default');
-  await right(web,'#card');await host.wait(async()=>await webButtons()===3,'default right click');
+  await right(web,'#card');await host.wait(async()=>await webButtons()===4,'default right click');
   await set('fanTrigger',0);await closed();
   await hover(web,'body');await hover(web,'#card');await hover(start,'.start-site');
-  await host.wait(async()=>await webButtons()===3&&await reactButtons()===0,'web hover with no start fan');
+  await host.wait(async()=>await webButtons()===4&&await reactButtons()===0,'web hover with no start fan');
   await set('fanEnabled',0);await closed();
   await hover(web,'body');await hover(web,'#card');await right(start,'.start-site');
   assert.equal(await webButtons(),0);assert.equal(await reactButtons(),0);
@@ -67,9 +67,12 @@ try {
   await hover(web,'#card');await hover(start,'.start-site');await delay(1100);
   assert.equal(await webButtons(),0);assert.equal(await reactButtons(),0);
   await hover(web,'#field');await hover(start,'h2');await delay(4100);await closed();
+  // Une page en arrière-plan n'ouvre jamais l'éventail à retardement : son onglet doit être affiché.
+  await command({type:'tab.activate',id:await ui.evaluate('window.__sidebarState.tabs.find(t=>t.url.endsWith("/2")).id')});
+  await host.wait(()=>web.evaluate('!document.hidden'),'web tab shown');
   await hover(web,'#card');await hover(start,'.start-site');const begin=Date.now();
   await delay(4300);assert.equal(await webButtons(),0);assert.equal(await reactButtons(),0);
-  await host.wait(async()=>await webButtons()===3&&await reactButtons()===0,'five-second hover',3000);
+  await host.wait(async()=>await webButtons()===4&&await reactButtons()===0,'five-second hover',3000);
   assert(Date.now()-begin>=4900);
   await web.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});
   await host.wait(async()=>await webButtons()===0,'selection starts closed');
@@ -84,9 +87,10 @@ try {
   assert.equal(await webButtons(),0);assert.equal(await reactButtons(),0);
   await command({type:'popup.close'});
   await right(web,'#card');
-  await host.wait(async()=>await webButtons()===3&&await reactButtons()===0,'right click opens fan');
+  await host.wait(async()=>await webButtons()===4&&await reactButtons()===0,'right click opens fan');
   const popup=await host.connect('#popup');
   assert(!await popup.evaluate('!!document.querySelector(".context-menu")'),'eligible right click has no second menu');
+  await command({type:'tab.activate',id:await ui.evaluate('window.__sidebarState.tabs.find(t=>!t.url.endsWith("/2")).id')});await host.wait(()=>start.evaluate('!document.hidden'),'start tab shown');
   await start.evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(data)}}))`);
   for(const width of [320,360,480,680,1200]) {
     await start.call('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:false});
@@ -101,12 +105,12 @@ try {
   const origin=await web.evaluate('performance.timeOrigin');
   await web.call('Page.reload');await host.wait(()=>web.evaluate(`performance.timeOrigin>${origin}&&document.readyState==="complete"&&!!window.__solFan`),'reload');
   await hover(web,'#card');assert.equal(await webButtons(),0);
-  await right(web,'#card');await host.wait(async()=>await webButtons()===3,'right click after reload');
+  await right(web,'#card');await host.wait(async()=>await webButtons()===4,'right click after reload');
   await host.close(ui);
   ui=await host.launch();await command({type:'tab.activate',id:await ui.evaluate('window.__sidebarState.tabs.find(t=>t.url.endsWith("/2")).id')});web=await host.connect(host.origin+'/2');
   assert.equal((await settings()).FanTrigger,2);
   await hover(web,'#card');assert.equal(await webButtons(),0);await right(web,'#card');
-  await host.wait(async()=>await webButtons()===3,'right click after restart');
+  await host.wait(async()=>await webButtons()===4,'right click after restart');
   await host.close(ui);
   console.log('PASS default right click, global modes/live/restart/selection; start without fans at 320–1200; '+host.base);
 } finally { await host.dispose();await assert.rejects(access(host.profile)); }

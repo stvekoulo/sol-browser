@@ -56,7 +56,7 @@ export default function Welcome() {
     return off;
   }, []);
 
-  if (!setup) return <main className="welcome" />;
+  if (!setup) return <main className="welcome" data-surface-theme="light" />;
 
   const set = (id: string, index: number, patch: Partial<Setup>) => {
     setSetup({ ...setup, ...patch });
@@ -75,10 +75,10 @@ export default function Welcome() {
 
   const steps: ReactNode[] = [
     <>
-      <span className="welcome-kicker">{t('PREMIERS PAS', 'GETTING STARTED')}</span>
+      <span className="welcome-kicker">{t('Premiers pas', 'Getting started')}</span>
       <h1>{t('Un espace à vous.', 'A space of your own.')}</h1>
       <p className="welcome-lead">{t('Quelques choix pour faire de Sol votre nouveau point de départ.', 'A few choices to make Sol your new starting point.')}</p>
-      <Input className="welcome-field" classNames={{field:'welcome-input-shell'}} label={t('Votre nom', 'Your name')} autoFocus maxLength={40} spellCheck={false} placeholder={t('Facultatif', 'Optional')} value={name} onChange={setName} onKeyDown={e => e.key === 'Enter' && next()} />
+      <Input className="welcome-field" label={t('Votre nom', 'Your name')} autoFocus maxLength={40} spellCheck={false} placeholder={t('Facultatif', 'Optional')} value={name} onChange={setName} onKeyDown={e => e.key === 'Enter' && next()} />
       <Choice label={t('Langue', 'Language')} options={[t('Système', 'System'), 'Français', 'English']} value={setup.language} onPick={i => set('language', i, { language: i })} />
     </>,
 
@@ -161,10 +161,10 @@ export default function Welcome() {
   );
 
   return (
-    <main className="welcome">
+    <main className="welcome" data-surface-theme="light">
       <section role="region" className="welcome-card" aria-label={t('Accueil de Sol', 'Sol welcome')}>
         {/* La clé rejoue l'apparition du contenu à chaque étape. */}
-        <div className="welcome-step-count">{t('CONFIGURATION', 'SETUP')}<span>{setup.first ? `0${step + 1} / 0${steps.length}` : t('IMPORTATION', 'IMPORT')}</span></div>
+        <div className="welcome-step-count">{t('Configuration', 'Setup')}<span>{setup.first ? `0${step + 1} / 0${steps.length}` : t('Importation', 'Import')}</span></div>
         <div key={step} className="welcome-step">{steps[step]}</div>
         <footer className="welcome-foot">
           {setup.first && (

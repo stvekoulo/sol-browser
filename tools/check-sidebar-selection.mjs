@@ -37,6 +37,8 @@ async function drag(source, target) {
   const a = await point(ui, source);
   await ui.call('Input.dispatchMouseEvent', {type:'mousePressed', ...a, button:'left', buttons:1, clickCount:1});
   await ui.call('Input.dispatchMouseEvent', {type:'mouseMoved', x:a.x+8, y:a.y+8, buttons:1});
+  // Près d'un bord, la liste défile toute seule : passer par son milieu avant de viser, sinon la cible se déplace.
+  if (target === '.sidebar-new-tab') await ui.call('Input.dispatchMouseEvent', {type:'mouseMoved', ...await ui.evaluate(`(()=>{const r=document.querySelector('.sidebar-scroll').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`), buttons:1});
   const b = await point(ui, target);
   await ui.call('Input.dispatchMouseEvent', {type:'mouseMoved', ...b, buttons:1});
   await delay(180);

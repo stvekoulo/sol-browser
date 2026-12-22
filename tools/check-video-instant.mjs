@@ -45,7 +45,7 @@ async function open(path){
   return {id,view};
 }
 try{
-  ui=await host.launch();await cmd({type:'settings.open',x:900,y:60});popup=await host.connect('#popup');await cmd({type:'popup.close'});
+  ui=await host.launch();popup=await host.warmPopup(ui);
   await popup.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.popup==='videos')window.__video=e.data})`);
   await cmd({type:'settings.set',id:'videoQuality',index:1440});
   const player=await open('/instant');

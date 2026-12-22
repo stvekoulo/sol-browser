@@ -31,7 +31,7 @@ try {
   assert.equal(await page.evaluate(`fetch('/api').then(()=>false).catch(e=>e.name)`),'TypeError','real timeout simulation');
   await command({type:'network.unmock',id});await host.wait(()=>panel.evaluate('!__network.mock&&!__network.mockBusy'),'mock removed');
   assert.equal(await page.evaluate(`fetch('/api').then(r=>r.status)`),503,'original server behavior restored');
-  await panel.evaluate(`[...document.querySelectorAll('[role=tab]')].find(b=>b.textContent.includes('Console')).click()`);
+  await panel.evaluate(`[...document.querySelectorAll('[role=radio]')].find(b=>b.textContent.includes('Console')).click()`);
   await host.wait(()=>panel.evaluate('!!document.querySelector(".net-console button")'),'console explanation action');
   for(const width of [420,900,1300]) {
     await panel.call('Emulation.setDeviceMetricsOverride',{width,height:500,deviceScaleFactor:1,mobile:false});

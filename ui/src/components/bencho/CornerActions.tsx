@@ -20,12 +20,13 @@ function ride(s: number, corner: number, off: number) {
   return { x: -corner + arc * Math.cos(angle), y: corner - arc * Math.sin(angle) };
 }
 
-function Fan({ actions, corner, reach, inline, on, closed }: { actions: CornerAction[]; corner: number; reach: number; inline: boolean; on: boolean; closed: () => void }) {
-  const c = clamp(corner, 0, 32), off = 6 + clamp(reach, 20, 40) * .24 + R;
-  const mid = (c + off) * Math.PI / 4;
+function Fan({ actions, corner, reach, low, inline, on, closed }: { actions: CornerAction[]; corner: number; reach: number; low?: boolean; inline: boolean; on: boolean; closed: () => void }) {
+  // Sol : reach 0 pose les commandes à cheval sur le bord ; une carte trop basse les aligne toutes en haut.
+  const c = clamp(corner, 0, 32), off = reach ? 6 + clamp(reach, 20, 40) * .24 + R : 0;
+  const mid = low ? -(actions.length - 1) / 2 * SPACING : (c + off) * Math.PI / 4;
   const spots = actions.map((_, i) => ride(mid + (i - (actions.length - 1) / 2) * SPACING, c, off));
   const deep = (c >= R + 2 ? c * Math.SQRT2 : Math.max(R * Math.SQRT2 + 2, c * Math.SQRT2 + c + 2)) / Math.SQRT2;
-  const ref = useFanMotion(on, inline, spots, deep, closed);
+  const ref = useFanMotion(on, inline, spots, reach ? deep : null, closed);
   const box = spots.reduce((b, s) => ({
     l: Math.min(b.l, s.x - R - BLEED), r: Math.max(b.r, s.x + R + BLEED),
     t: Math.min(b.t, s.y - R - BLEED), d: Math.max(b.d, s.y + R + BLEED),
@@ -46,7 +47,7 @@ function Fan({ actions, corner, reach, inline, on, closed }: { actions: CornerAc
     place(); addEventListener('resize', place);
     return () => removeEventListener('resize', place);
   }, [on, inline, box.l, box.r, box.t, box.d, ref]);
-  return <div ref={ref} className="nod-fan" aria-hidden={!on || undefined} style={inline ? undefined : { top: 0, right: 0, translate: `${shift.x}px ${shift.y}px` }}>
+  return <div ref={ref} className="nod-fan" data-over={!inline && !reach || undefined} aria-hidden={!on || undefined} style={inline ? undefined : { top: 0, right: 0, translate: `${shift.x}px ${shift.y}px` }}>
     {/* Le pont transparent permet d'atteindre les commandes sans quitter leur carte. */}
     {!inline && <i className="nod-reach" aria-hidden="true" data-on={on || undefined} style={{ left: box.l, top: box.t, width: w, height: h,
       clipPath: `polygon(0 0, ${w}px 0, ${w}px ${h}px, ${biteX}px ${h}px, ${biteX}px ${biteY}px, 0 ${biteY}px)` }} />}
@@ -98,6 +99,6 @@ export function CornerActions({ actions, children, reach = 25, corner = 20, clas
     }}>
     <div className="nod-card" data-on={layout === 'corner' && on || undefined}>{children}</div>
     {layout === 'inline' ? enabled && <div className="nod-inline-slot">{mounted && <Fan actions={actions.slice(0, 4)} corner={corner} reach={reach} inline on={on} closed={closed} />}</div>
-      : mounted && <Fan actions={actions.slice(0, 4)} corner={corner} reach={reach} inline={false} on={on} closed={closed} />}
+      : mounted && <Fan actions={actions.slice(0, 4)} corner={corner} reach={reach} low={!reach && (container.current?.offsetHeight ?? 0) < 120} inline={false} on={on} closed={closed} />}
   </div>;
 }

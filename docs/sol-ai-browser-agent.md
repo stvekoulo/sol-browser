@@ -16,7 +16,7 @@ Les références d’éléments sont renouvelées à chaque lecture ou inspectio
 
 ## Autorisation permanente
 
-Par défaut, les modifications de site et fermetures demandent un accord. Dans **Paramètres → Sol → Sol AI**, activer **Toujours autoriser les actions de Sol AI** pour accorder une fois l’autorisation aux demandes exécutées dans ce profil, sur tous les sites. La carte d’accord de la discussion propose également **Toujours autoriser**.
+Par défaut, les modifications de site et fermetures demandent un accord. Dans **Paramètres → Sol → Sol AI**, activer **Toujours autoriser les actions de Sol AI** pour accorder une fois l’autorisation aux demandes exécutées dans ce profil. Les pages de connexion, de code à usage unique et de paiement font exception : Sol AI y redemande toujours un accord, y compris pour y ouvrir une adresse ou agir sur un autre onglet. La carte d’accord de la discussion propose également **Toujours autoriser**.
 
 Le choix est enregistré avant de libérer les actions en attente et reste actif au redémarrage. Le désactiver rétablit les demandes d’accord pour les prochaines actions. Une carte périmée ne peut pas activer ce droit ; un échec d’enregistrement conserve le réglage précédent et ne libère aucune demande. La navigation privée ne peut pas changer ce choix.
 
@@ -34,12 +34,6 @@ Les commandes comprennent l’ouverture des DevTools, le contrôle de la capture
 
 La capture commence à l’ouverture de l’inspecteur ; les requêtes antérieures ne sont pas récupérables. Sans preuve capturée, Sol doit expliquer cette limite. Un statut 0 ou une requête encore en attente ne prouve pas un échec.
 
-## Vocal masqué
-
-Le vocal Windows est temporairement masqué à la suite du retour utilisateur sur sa qualité. Les commandes natives vocales sont également bloquées : aucun microphone n’est lancé par Sol AI. Le composant officiel [beUI Voice Orb](https://beui.dev/components/agents/voice-orb) reste intact et son module n’est chargé que si le vocal redevient disponible.
-
-Options examinées le 23 octobre 2026 : [Vosk](https://alphacephei.com/vosk/models) propose un petit modèle français de 41 Mo ; les petits modèles utilisent environ 300 Mo de RAM. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) documente 75 Mio et environ 273 Mo de RAM pour tiny, avant éventuelle quantification. Ces options ne répondent pas au critère de poids quasi nul ; aucune amélioration sur la voix réelle de l’utilisateur n’a été établie. Aucun moteur supplémentaire n’est installé.
-
 ## Limites
 
 - Deux pages visibles en vue scindée ; les autres restent accessibles dans les onglets.
@@ -52,7 +46,7 @@ Options examinées le 23 octobre 2026 : [Vosk](https://alphacephei.com/vosk/mode
 
 - `dotnet test tests/Browser.Core.Tests/Browser.Core.Tests.csproj -c Release` : politiques, enregistrement, révocation, demandes périmées, exécuteur réel des autorisations et outils d’onglets.
 - `node tools/check-agent-actions.mjs` : WebView2 réel, formulaire, contraintes, validation, références périmées, tableaux, liens et résultats différés.
-- `node tools/check-ai-permissions.mjs` : vocal masqué et bloqué, module vocal non chargé, réglage réel, redémarrage, révocation, carte d’accord responsive et isolation privée avec compte synthétique.
+- `node tools/check-ai-permissions.mjs` : réglage réel, redémarrage, révocation, carte d’accord responsive et isolation privée avec compte synthétique.
 - `node tools/check-ai-developer.mjs` : erreurs console et HTTP réelles, masquage, simulations de réponse et timeout, restauration du serveur et accès à l’aide développeur sans envoi automatique.
 
 Ces vérifications ne constituent pas une session d’inférence avec un compte ChatGPT réel.

@@ -60,7 +60,6 @@ public sealed partial class BrowserController
 
     private void LoadChat(ArchivedChat? chat)
     {
-        _voiceTurn = false; _voice?.Stop();
         _chat.Clear(); _chatSentFiles.Clear(); ClearChatAttachments();
         _chatError = null; _chatHistoryError = null; _chatTrace = null;
         _chatId = chat?.Id ?? Guid.NewGuid(); _chatRevision = chat?.Revision ?? Guid.Empty;

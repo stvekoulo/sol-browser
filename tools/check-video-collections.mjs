@@ -13,6 +13,10 @@ const output=resolve(fixture,'clip.mp4');
 const generated=spawnSync(ffmpeg,['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=640x360:rate=12',
   '-f','lavfi','-i','sine=frequency=440','-t','2','-c:v','mpeg4','-q:v','4','-c:a','aac',output],{windowsHide:true,encoding:'utf8'});
 assert.equal(generated.status,0,generated.stderr);
+// Sol convertit au besoin en MP4 lisible par Windows : on vérifie la vidéo obtenue, pas ses octets.
+const probe=file=>{const run=spawnSync(resolve(ffmpeg,'../ffprobe.exe'),['-v','error','-show_entries','stream=codec_name,codec_type,height:format=duration','-of','json',file],{windowsHide:true,encoding:'utf8'});
+  assert.equal(run.status,0,run.stderr);const {streams,format}=JSON.parse(run.stdout),video=streams.find(stream=>stream.codec_type==='video');
+  return {codec:video.codec_name,height:video.height,seconds:Math.round(format.duration)};};
 const bytes=await readFile(output),requests=[];
 let slow=true;
 const host=await sidebarHost(executable,{downloads:true,serve(req,res){
@@ -43,7 +47,7 @@ const state=()=>ui.evaluate('window.__sidebarState');
 const jobs=()=>dock.evaluate('Object.values(window.__allDownloads??{})');
 try{
   await mkdir(resolve(host.base,'tools'),{recursive:true});await cp(cache,resolve(host.base,'tools/video'),{recursive:true});
-  ui=await host.launch();popup=await host.connect('#popup');
+  ui=await host.launch();popup=await host.warmPopup(ui);
   await popup.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.popup==='videos')window.__video=e.data})`);
   const id=(await state()).activeId;
   await cmd({type:'nav.go',id,input:host.origin+'/collection'});
@@ -77,7 +81,7 @@ try{
   await host.wait(()=>popup.evaluate('document.querySelector(".video-download-btn").textContent.includes("3 vidéo")'),'three selected');
   await popup.evaluate('document.querySelectorAll(".video-qualities [role=radio]")[2].click()');
   await popup.evaluate('document.querySelector(".video-download-btn").click()');
-  dock=await host.connect('#dock');
+  dock=await host.connect('#dock');await host.wait(()=>dock.evaluate('!!document.querySelector(".sol-download-stack")').catch(()=>false),'dock loaded');
   await dock.evaluate(`window.__allDownloads={};chrome.webview.addEventListener('message',e=>{if(e.data.popup==='downloads')for(const item of e.data.items??[])window.__allDownloads[item.id]=item});chrome.webview.postMessage('{"type":"dock.ready"}')`);
   const queued=await host.wait(async()=>{const entries=await jobs();return entries.length===3&&entries.find(entry=>entry.phase==='queued');},'bounded queue');
   await cmd({type:'download.pause',id:queued.id});
@@ -92,7 +96,7 @@ try{
       return entries.filter(entry=>entry.state==='Completed').length===3;
     },'selected playlist transfers',90000);
   }catch(error){await writeFile(resolve(host.base,'collection-transfer-failure.json'),JSON.stringify(await jobs(),null,2));throw error;}
-  for(const entry of await jobs())assert.deepEqual(await readFile(resolve(host.base,'downloads',entry.name)),bytes,'Complete selected file');
+  for(const entry of await jobs())assert.deepEqual(probe(resolve(host.base,'downloads',entry.name)),{codec:'h264',height:360,seconds:2},'Complete selected file, playable by Windows');
   assert.equal((await jobs()).length,3,'No unselected video transferred');
   slow=false;
   await cmd({type:'nav.go',id,input:host.origin+'/embedded'});await host.connect(host.origin+'/embedded');

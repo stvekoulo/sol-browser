@@ -53,6 +53,11 @@ export async function sidebarHost(executable,{serve=null,downloads=false,capture
     await wait(()=>evaluate('typeof document==="undefined"||!!document.body').catch(()=>false),`body ${hash}`,5000);
     return {call,evaluate,on,disconnect:async()=>{if(ws.readyState===WebSocket.CLOSED)return;const closed=once(ws,'close');ws.close();await closed;}};
   };
+  // La fenêtre des menus n’est créée qu’à sa première ouverture : l’ouvrir puis la refermer la rend joignable.
+  const warmPopup = async sidebar => {
+    const send=command=>sidebar.evaluate(`chrome.webview.postMessage(${JSON.stringify(JSON.stringify(command))})`);
+    await send({type:'settings.open',x:900,y:60}); const popup=await connect('#popup'); await send({type:'popup.close'}); return popup;
+  };
   const launch = async(height=950,width=1000,startupTimeout=30000)=> {
     failure='';
     app = spawn(resolve(executable),[`--profile=${profileName}`,`--bounds=${visible?'100,80':'-9000,-9000'},${width},${height}`,...(privateMode?['--private']:[])],{windowsHide:true,env,stdio:['ignore','pipe','pipe']});
@@ -84,5 +89,5 @@ export async function sidebarHost(executable,{serve=null,downloads=false,capture
     if(app&&app.exitCode===null){const exited=once(app,'exit');app.kill();await exited;}
     connections.splice(0).forEach(ws=>ws.close());
   };
-  return {base,profile,origin,launch,close,connect,wait,targets,dispose,crash,get pid(){return app?.pid;}};
+  return {base,profile,origin,launch,close,connect,warmPopup,wait,targets,dispose,crash,get pid(){return app?.pid;}};
 }

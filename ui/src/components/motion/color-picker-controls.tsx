@@ -29,7 +29,8 @@ function Thumb({
   const tilt = useSpring(useTransform(velocity, LOUPE_TILT_INPUT, LOUPE_TILT_DEGREES, { clamp: true }), SPRING_PRESS);
   const lifted = dragging && !reduce;
   return (
-    <motion.div className="pointer-events-none absolute inset-0" style={{ x, y }}>
+    // Un point sans surface : un calque de la taille du nuancier, une fois décalé, faisait défiler tout le panneau.
+    <motion.div className={cn("pointer-events-none absolute w-0", y ? "h-0" : "inset-y-0")} style={{ left: x, top: y }}>
       <div
         {...props}
         ref={thumbRef}

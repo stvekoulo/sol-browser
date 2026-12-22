@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EyeTracker } from '@/components/bencho/EyeTracker';
 import { Button } from '@/components/motion/button/base';
+import PanelClose from './PanelClose';
 import { send } from './bridge';
 import { t } from './i18n';
 import NoteAttachments from './NoteAttachments';
@@ -58,17 +59,7 @@ export default function QuickNotes({ content }: { content: NotesContent }) {
             Sol AI
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          pressScale={0.98}
-          whileHover={undefined}
-          className="pill-action"
-          onClick={() => send({ type: 'popup.close' })}
-          aria-label={t('Fermer', 'Close')}
-        >
-          ×
-        </Button>
+        <PanelClose />
       </div>
       <p className="row-hint">
         {content.privateMode
@@ -79,7 +70,7 @@ export default function QuickNotes({ content }: { content: NotesContent }) {
             )}
       </p>
       <input
-        className="library-search"
+        className="sol-field"
         aria-label={t('Titre de la note', 'Note title')}
         placeholder={t('Titre facultatif', 'Optional title')}
         maxLength={120}
@@ -99,7 +90,7 @@ export default function QuickNotes({ content }: { content: NotesContent }) {
       ) : (
         <textarea
           ref={editor}
-          className="notes-text"
+          className="notes-text sol-field"
           autoFocus
           aria-label={t('Contenu de la note', 'Note content')}
           placeholder={t('Une idée, un passage à conserver…', 'An idea, a passage to keep…')}

@@ -13,6 +13,11 @@
 .start-groups strong { min-width: 0; }
 .start-groups small { flex: none; }
 .start-history small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Fenêtre étroite : le crédit se range sous la page au lieu de couvrir l’historique. */
+@media (max-width: 1120px) {
+  .start-page:has(> .start-credit) { flex-direction: column; align-items: center; }
+  .start-credit { position: static; margin-top: 24px; }
+}
 .start-credit { max-width: calc(100% - 28px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 420px) {
   .start-section { margin-bottom: 30px; }

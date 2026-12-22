@@ -21,6 +21,7 @@ try {
     await page.evaluate(`document.querySelector('[aria-label="${layout==='cards'?'Vue cartes':'Vue liste'}"]').click()`);
     await host.wait(()=>page.evaluate(`!!document.querySelector('.note-${layout}')`),'layout');
     const point=await page.evaluate(`(()=>{const e=document.querySelectorAll('.notes-preview')[1];e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+    await page.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2}); // sortir de la carte avant d’y rentrer
     await page.call('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
     await host.wait(()=>page.evaluate('document.querySelectorAll(".nod-act").length===4'),'four actions');
     assert(await page.evaluate('document.querySelector(".nod-act").getAnimations().length>0'),'original spring uses browser animations');

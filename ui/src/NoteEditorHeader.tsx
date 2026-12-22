@@ -141,6 +141,7 @@ export function NoteEditorMeta({
 
       <Input
         className="note-title-control"
+        data-bare-field
         classNames={{ field: 'note-title-field', input: 'notes-title' }}
         aria-label={t('Titre', 'Title')}
         placeholder={t('Titre de la note', 'Note title')}
@@ -156,6 +157,7 @@ export function NoteEditorMeta({
             key={note.id + note.tags.join(',')}
             defaultValue={note.tags.join(', ')}
             aria-label="Tags"
+            className="sol-field"
             placeholder={t('#projet, #idées', '#project, #ideas')}
             onBlur={e =>
               meta({
@@ -177,6 +179,7 @@ export function NoteEditorMeta({
               {t('Échéance', 'Due date')}
               <input
                 type="datetime-local"
+                className="sol-field"
                 aria-label={t('Échéance', 'Due date')}
                 value={note.due ? formatLocalDateTime(note.due) : ''}
                 onChange={e => meta({ due: e.target.value ? new Date(e.target.value).toISOString() : null })}

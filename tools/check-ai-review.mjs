@@ -23,7 +23,7 @@ try {
   const state=()=>ui.evaluate('window.__sidebarState');
   await host.wait(()=>ui.evaluate('window.__sidebarState.tabs.find(t=>t.id===window.__sidebarState.activeId)?.ai'),'synthetic connected account');
   const normal=(await state()).activeId;
-  const popup=await host.connect('#popup');
+  const popup=await host.warmPopup(ui);
   await popup.evaluate(`window.__aiMessages=0;chrome.webview.addEventListener('message',e=>{if(e.data.popup==='ai-action'){window.__aiContext=e.data;window.__aiMessages++}})`);
   await command({type:'ai.open',id:normal});
   await host.wait(()=>popup.evaluate('!!document.querySelector(".ai-action")'),'contextual AI action');

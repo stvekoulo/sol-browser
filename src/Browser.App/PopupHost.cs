@@ -31,6 +31,9 @@ public sealed class PopupHost(Grid frame, WebView2 view, UiBridge bridge, Func<T
         SetHeight(_height);
     }
 
+    /// <summary>Un menu est demandé, mais pas encore affiché.</summary>
+    public bool IsPending => _pending;
+
     /// <summary>Un menu est affiché ou en cours d'affichage.</summary>
     public bool IsOpen => _pending || frame.Visibility == Visibility.Visible && frame.Opacity > 0;
 

@@ -13,6 +13,8 @@ public sealed class Segment
     public bool Taken { get; set; }
     public long Remaining => Math.Max(0, End - Position + 1);
 
+    /// <summary>Octets réservés dont l'écriture sur disque n'est pas finie : le plan enregistré ne les compte pas.</summary>
+    [JsonIgnore] public int Unwritten { get; set; }
     [JsonIgnore] public int OwnerId { get; set; }
     [JsonIgnore] public bool Receiving { get; set; }
     [JsonIgnore] public long AssignedTicks { get; set; }
@@ -195,12 +197,14 @@ public sealed class SegmentPlan
         return (offset, granted);
     }
 
-    public string ToJson() => JsonSerializer.Serialize(new Saved(Total, Validator, Segments.Select(s => new[] { s.Start, s.End, s.Position }).ToArray()));
+    public string ToJson() => JsonSerializer.Serialize(new Saved(Total, Validator, Segments.Select(s => new[] { s.Start, s.End, s.Position - s.Unwritten }).ToArray()));
 
-    public void SaveAtomic(string path)
+    public void SaveAtomic(string path) => WriteAtomic(path, ToJson());
+
+    public static void WriteAtomic(string path, string json)
     {
         var temp = path + ".tmp";
-        File.WriteAllText(temp, ToJson());
+        File.WriteAllText(temp, json);
         File.Move(temp, path, overwrite: true);
     }
 

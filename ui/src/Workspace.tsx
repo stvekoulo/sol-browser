@@ -4,6 +4,7 @@ import { EASE_DRAWER } from '@/lib/ease';
 import App from './App';
 import { interfaceScale, onMessage, send, type HostEvent } from './bridge';
 import { sidebarTheme } from './interfaceTheme';
+import { chromeMoving } from './useChromeGlass';
 import Sidebar from './Sidebar';
 
 // beUI animated-sidebar, MIT: desktop offcanvas spring and panel transition.
@@ -75,7 +76,9 @@ export default function Workspace() {
         initial={false}
         animate={{ width: sidebar.open ? width : 0 }}
         transition={reduce ? { duration: 0 } : SIDEBAR_MORPH_TRANSITION}
+        onAnimationStart={() => chromeMoving(true)}
         onAnimationComplete={() => {
+          chromeMoving(false);
           if (!sidebar.open) setClosing(false);
         }}
         inert={!sidebar.open}

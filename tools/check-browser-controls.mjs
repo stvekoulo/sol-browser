@@ -50,7 +50,7 @@ try{
   await cmd(sidebar,{type:'notes.split',id:'missing'});assert.equal((await state()).split.secondaryId,noteId);
   notes=await host.connect('https://start.sol/index.html#notes');await host.wait(()=>notes.evaluate('!!document.querySelector(".notes-search input")'),'notes search');
   await notes.evaluate(`document.querySelector('.notes-search input').focus()`);assert.equal(await notes.evaluate(`getComputedStyle(document.querySelector('.notes-search input')).outlineStyle`),'none');
-  assert.equal(await notes.evaluate(`getComputedStyle(document.querySelector('.notes-search')).outlineStyle`),'solid');
+  assert.deepEqual(await notes.evaluate(`(()=>{const s=getComputedStyle(document.querySelector('.notes-search').closest('.sol-field')??document.querySelector('.notes-search .sol-field'));return [s.outlineStyle,Math.round(parseFloat(s.borderTopWidth)),s.boxShadow]})()`),['none',1,'none'],'un seul contour, neutre');
   await notes.call('Page.captureScreenshot',{format:'png'}).then(r=>writeFile(resolve(host.base,'notes-search-fixed.png'),Buffer.from(r.data,'base64')));
   await sidebar.call('Emulation.setDeviceMetricsOverride',{width:180,height:500,deviceScaleFactor:1,mobile:false});
   assert.equal(await sidebar.evaluate(`(()=>{const r=document.querySelector('.sidebar-card').getBoundingClientRect();return [...document.querySelectorAll('.sidebar-quick-btn')].every(b=>{const q=b.getBoundingClientRect();return q.left>=r.left&&q.right<=r.right+1&&q.bottom<=r.bottom+1})})()`),true);
@@ -102,7 +102,7 @@ try{
   await action('cancel-paused-unknown.txt',['Annuler','Cancel']);await host.wait(()=>file('cancel-paused-unknown.txt').then(d=>d?.canceled&&!d.canResume&&!d.paused),'paused cancellation');
   await delay(300);assert.deepEqual(await readFile(resolve(host.base,'downloads/pause-resume.txt')),payload);
   for(const name of ['cancel-active.txt','cancel-paused-unknown.txt'])assert.equal(await access(resolve(host.base,'downloads',name)).then(()=>true,()=>false),false);
-  assert.equal(await dock.evaluate(`document.querySelector('.popup-header-title').textContent`),'Téléchargements');
+  assert.equal(await dock.evaluate(`document.querySelector('.popup-header-title').textContent`),'1 sur 3 terminé');
   await dock.call('Page.captureScreenshot',{format:'png'}).then(r=>writeFile(resolve(host.base,'downloads-canceled.png'),Buffer.from(r.data,'base64')));
   console.log(JSON.stringify({passed:'single search focus outline; notes bottom and context split/reuse; narrow footer; suggestions open once and stay opaque while typing and online results arrive; editable toolbar suggestions; native pause/resume and exact bytes; cancel active/paused; completed file preserved',evidence:host.base}));
 }catch(error){if(sidebar){console.error('STATE',await state().catch(()=>null));console.error('SIDEBAR INPUT',await sidebar.evaluate(`({focus:document.activeElement?.tagName,input:document.querySelector('.sidebar-url-form input').outerHTML})`).catch(()=>null))}if(top)console.error('ADDRESS',await top.evaluate(`({focus:document.activeElement?.tagName,inputs:[...document.querySelectorAll('.address-pill')].map(p=>({class:p.className,input:p.querySelector('input')?.outerHTML}))})`).catch(()=>null));if(popup)console.error('POPUP',await popup.evaluate('document.body.textContent').catch(()=>null));if(dock)console.error('DOWNLOADS',await latest().catch(()=>null));throw error;}finally{if(sidebar)await host.close(sidebar).catch(()=>{});await host.dispose();}

@@ -47,15 +47,15 @@ export function getStatusClass(status: ApprovalCardStatus) {
 
 export function getStatusBadgeClass(status: ApprovalCardStatus) {
   if (status === "pending" || status === "changes-requested") {
-    return "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400";
+    return "border-transparent bg-foreground/10 text-foreground";
   }
   if (status === "submitting") {
-    return "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400";
+    return "border-transparent bg-foreground/10 text-foreground";
   }
   if (status === "approved" || status === "answered") {
-    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+    return "border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
   }
-  return "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400";
+  return "border-transparent bg-rose-500/15 text-rose-700 dark:text-rose-300";
 }
 
 export function isAnswered(answer: ApprovalCardAnswer) {

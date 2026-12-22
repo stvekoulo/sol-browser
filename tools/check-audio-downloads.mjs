@@ -54,7 +54,7 @@ try {
     '-t','3','-c:v','mpeg4','-q:v','5','-c:a','aac',file],{windowsHide:true,encoding:'utf8'});
   assert.equal(fixture.status,0,fixture.stderr);bytes=await readFile(file);
   await mkdir(resolve(host.base,'tools'),{recursive:true});await cp(cache,resolve(host.base,'tools/video'),{recursive:true});
-  ui=await host.launch();popup=await host.connect('#popup');
+  ui=await host.launch();popup=await host.warmPopup(ui);
   await popup.evaluate(`chrome.webview.addEventListener('message',e=>{if(e.data.popup==='videos')window.__video=e.data})`);
   const id=(await state()).activeId;await cmd({type:'nav.go',id,input:host.origin+'/video'});page=await host.connect(host.origin+'/video');
   await host.wait(async()=>(await state()).tabs.find(tab=>tab.id===id)?.videos>0,'video detection');

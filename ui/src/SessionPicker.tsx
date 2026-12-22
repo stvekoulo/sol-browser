@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { Input } from '@/components/motion/input';
 import { SharedLayoutBg } from '@/components/motion/shared-layout-bg';
+import PanelClose from './PanelClose';
 import { send } from './bridge';
 import { t } from './i18n';
 import { Icon } from './Icons';
@@ -34,9 +35,7 @@ export function SessionPicker({ content }: { content: Extract<Content, { popup: 
             {t('Session de cet onglet', 'Tab session')}
           </span>
         </span>
-        <Button variant="ghost" size="icon" pressScale={0.98} whileHover={undefined} className="session-picker-close" aria-label={t('Fermer', 'Close')} onClick={() => send({ type: 'popup.close' })}>
-          <Icon name="close" size={14} />
-        </Button>
+        <PanelClose />
       </div>
       <p className="row-hint">
         {content.site
@@ -143,7 +142,7 @@ export function SessionPicker({ content }: { content: Extract<Content, { popup: 
                   if (trimmed) send({ type: 'session.rename', id: item.id, title: trimmed });
                 }}
               >
-                <Input className="sol-popup-input" classNames={{ field: 'sol-popup-input-field' }} autoFocus aria-label={t('Nom de la session', 'Session name')} value={name} maxLength={30} onChange={setName} />
+                <Input autoFocus aria-label={t('Nom de la session', 'Session name')} value={name} maxLength={30} onChange={setName} />
                 <Button variant="ghost" size="sm" pressScale={0.98} whileHover={undefined} type="submit" className="pill-action" disabled={!name.trim()}>
                   {t('Renommer', 'Rename')}
                 </Button>

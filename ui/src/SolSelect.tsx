@@ -19,7 +19,7 @@ export default function SolSelect({id,label,value,options,onChange}:{id:string;l
   };
   return <div ref={root} className={`sol-select${open?' open':''}`} data-sol-select={id} onKeyDown={key}>
     <Select value={String(value)} open={open} onOpenChange={setOpen} onValueChange={next=>{onChange(Number(next));requestAnimationFrame(()=>trigger()?.focus());}}>
-      <SelectTrigger ariaLabel={`${label} : ${options[value]??''}`} className="sol-select-trigger"><SelectValue placeholder={options[value]??label}/></SelectTrigger>
+      <SelectTrigger ariaLabel={`${label} : ${options[value]??''}`} className="sol-field sol-select-trigger"><SelectValue placeholder={options[value]??label}/></SelectTrigger>
       <SelectContent className="sol-select-content"><Card size="compact" className="sol-surface-card sol-select-card">{options.map((option,index)=><SelectItem key={index} value={String(index)} className="sol-select-option">{option}</SelectItem>)}</Card></SelectContent>
     </Select>
   </div>;

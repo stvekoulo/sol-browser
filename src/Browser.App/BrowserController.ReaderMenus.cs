@@ -121,25 +121,6 @@ public sealed partial class BrowserController
         catch (Exception e) when (e is InvalidOperationException or COMException) { /* navigation replaced the document */ }
     }
 
-    private async Task ReaderSpeechAsync(string id, bool stop)
-    {
-        if (_pages.CoreOf(id) is not { } core) return;
-        var source = core.Source;
-        if (!_reading.Contains(id) && !stop) await ToggleReaderAsync(id);
-        if (!_reading.Contains(id) || core.Source != source) return;
-        HidePopup();
-        try
-        {
-            await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", JsonSerializer.Serialize(new
-            {
-                expression = $"document.getElementById('sol-reader-view')?.{(stop ? "solStop" : "solListen")}?.()",
-                userGesture = !stop, awaitPromise = true,
-            }));
-        }
-        catch (Exception e) when (e is InvalidOperationException or COMException)
-        { Notice(T("Lecture indisponible", "Reading unavailable"), T("Réessayez après le chargement de la page.", "Try again after the page has loaded.")); }
-    }
-
     private async Task EndReaderOnNavigationAsync(string id)
     {
         if (_pages.CoreOf(id) is not { } core) return;

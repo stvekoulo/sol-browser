@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Button} from '@/components/motion/button/base';
 import {Checkbox} from '@/components/motion/checkbox';
+import PanelClose from './PanelClose';
 import AnimatedIcon from './AnimatedIcon';
 import {VideoQualities,qualityLabel} from './VideoQualities';
 import type {VideoContent} from './VideoPicker';
@@ -26,7 +27,7 @@ export function VideoCollectionPicker({content}:{content:VideoContent}) {
       <span className="video-heading-icon"><AnimatedIcon name="download" size={22}/></span>
       <div><h2>{collection.mode==='playlist'?t('Playlist','Playlist'):t('Vidéos de la page','Videos on this page')}</h2>
         <span>{output==='video'?t('Sélectionnez les vidéos à télécharger','Select the videos to download'):t('Sélectionnez les vidéos dont extraire l’audio','Select videos to extract audio from')}</span></div>
-      <Button variant="ghost" size="icon" className="video-close" aria-label={t('Fermer','Close')} onClick={()=>send({type:'popup.close'})}><AnimatedIcon name="close" size={20}/></Button>
+      <PanelClose/>
     </header>
     <Button variant="ghost" size="sm" className="video-back" onClick={()=>send({type:'video.open',id:content.id})}>
       <AnimatedIcon name="back" size={16}/>{t('Une seule vidéo','Single video')}
@@ -49,9 +50,9 @@ export function VideoCollectionPicker({content}:{content:VideoContent}) {
           </div>
         </>:<p className="video-help" role="status">{t('Aucune vidéo accessible dans cette liste.','No accessible videos in this list.')}</p>}
         {collection.mode==='playlist'&&<nav className="video-collection-pages" aria-label={t('Pages de la playlist','Playlist pages')}>
-          <Button variant="ghost" size="sm" disabled={collection.start===1} onClick={()=>load(Math.max(1,collection.start-100))}>{t('Précédentes','Previous')}</Button>
+          <Button variant="ghost" size="sm" className="pill-action" disabled={collection.start===1} onClick={()=>load(Math.max(1,collection.start-100))}>{t('Précédentes','Previous')}</Button>
           <span>{t(`À partir de ${collection.start}`,`From ${collection.start}`)}</span>
-          <Button variant="ghost" size="sm" disabled={!collection.more} onClick={()=>load(collection.start+100)}>{t('Suivantes','Next')}</Button>
+          <Button variant="ghost" size="sm" className="pill-action" disabled={!collection.more} onClick={()=>load(collection.start+100)}>{t('Suivantes','Next')}</Button>
         </nav>}
         {collection.entries.length>0&&<>
           <VideoOutput value={output} onChange={setOutput} audioAvailable={content.audioAvailable!==false}/>

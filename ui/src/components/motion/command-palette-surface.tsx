@@ -112,7 +112,7 @@ export function CommandPaletteSurface({
                 onKeyDown={onKeyDown}
                 className="sol-command-surface pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-background shadow-2xl will-change-transform"
               >
-                <div className="palette-search flex items-center gap-3 border-b border-border px-4">
+                <div className="palette-search sol-field">
                   <Search className="h-4 w-4 text-muted-foreground" />
                   <input
                     ref={inputRef}
@@ -127,14 +127,7 @@ export function CommandPaletteSurface({
                     }
                     aria-autocomplete="list"
                     aria-label={placeholder}
-                    className={cn(
-                      "h-12 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none",
-                      canTouch && "text-base",
-                    )}
                   />
-                  <kbd className="hidden rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
-                    {t("Échap", "ESC")}
-                  </kbd>
                 </div>
                 <div
                   ref={listRef}
@@ -142,7 +135,7 @@ export function CommandPaletteSurface({
                   role="listbox"
                   aria-label={title}
                   style={{ maxHeight: listHeight }}
-                  className="palette-results max-h-[60vh] overflow-y-auto overscroll-contain p-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="palette-results max-h-[60vh] overflow-y-auto overscroll-contain pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {rows.length === 0 ? (
                     <div className="palette-empty p-8 text-center text-sm text-muted-foreground">
@@ -153,7 +146,7 @@ export function CommandPaletteSurface({
                       <div key={group} className="mb-1 last:mb-0">
                         <div
                           aria-hidden
-                          className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+                          className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground"
                         >
                           {group}
                         </div>
@@ -176,14 +169,14 @@ export function CommandPaletteSurface({
                                 if (!embedded) setOpen(false);
                               }}
                               className={cn(
-                                "relative isolate flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm transition-colors",
+                                "relative isolate flex w-full items-center gap-3 rounded-full px-2 py-2 text-left text-sm transition-colors",
                                 isActive ? "text-foreground" : "text-muted-foreground",
                               )}
                             >
                               {isActive ? (
                                 <motion.span
                                   layoutId={`${uid}-active`}
-                                  className="absolute inset-0 z-0 rounded-md bg-muted"
+                                  className="absolute inset-0 z-0 rounded-full bg-muted"
                                   transition={
                                     reduce
                                       ? { duration: 0 }

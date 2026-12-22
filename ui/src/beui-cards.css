@@ -1,5 +1,4 @@
 .notes-menu>.sol-inline-menu{gap:2px;padding:6px;border-color:var(--border);color:var(--text)}
-.notes-menu .sol-checkbox button[role=checkbox]{padding:0;min-height:20px;justify-content:center!important}
 .note-reference-picker[data-slot=card]{gap:4px;border-color:var(--border);color:var(--text)}
 .sol-select-content:has(.sol-select-card){padding:0!important;border:0!important;background:transparent!important;box-shadow:none}
 .sol-select-content>.p-1{padding:0;border-radius:inherit}

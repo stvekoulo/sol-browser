@@ -6,11 +6,9 @@ on:
       version:
         description: Existing version tag to publish
         required: true
-        default: '1.1.1'
       source_commit:
         description: Exact GitLab source commit
         required: true
-        default: edad9bfd3657c2305bfce1cbdf8020ab41fc3a58
 
 permissions:
   contents: read

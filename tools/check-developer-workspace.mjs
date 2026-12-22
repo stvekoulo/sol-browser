@@ -10,7 +10,7 @@ let ui,popup;
 const cmd=c=>ui.evaluate(`chrome.webview.postMessage(${JSON.stringify(JSON.stringify(c))})`);
 const state=()=>ui.evaluate('window.__sidebarState');
 try{
-  ui=await host.launch();popup=await host.connect('#popup');
+  ui=await host.launch();popup=await host.warmPopup(ui);
   await popup.evaluate(`chrome.webview.addEventListener('message',e=>window.__popup=e.data)`);
   const id=(await state()).activeId;
   await cmd({type:'nav.go',id,input:host.origin+'/dev'});

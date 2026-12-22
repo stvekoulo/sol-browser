@@ -60,7 +60,7 @@ try{
   await open({type:'profile.menu',x:180,y:80});await wait('!!document.querySelector(".profiles-popup")');await hoverRows('.sol-account-list .profile-pick');await shot('profiles-dark');
   // Read UI commands in the native WebView without installing or altering any real extension.
   await popup.evaluate(`(${extensionFixtureBridge.toString()})()`);
-  const fixture={popup:'extensions',session:'Session actuelle',updates:'',installed:[{id:'demo',name:'Extension de démonstration au nom long',version:'1.0',enabled:true,page:true,options:true,pinned:false,icon:null,store:true,update:null}],available:[]};
+  const fixture={popup:'extensions',session:'Session actuelle',updates:'',installed:[{id:'demo',name:'Extension de démonstration au nom long',version:'1.0',enabled:true,page:true,options:true,pinned:false,icon:null,store:true,update:null}]};
   await popup.evaluate(`window.__fixture(${JSON.stringify(fixture)})`);await wait('!!document.querySelector(".sol-extension-card")');await shot('extensions-dark');
   await click('[role=switch]');assert(await popup.evaluate('window.__commands.some(c=>c.type==="extension.toggle"&&c.id==="demo")'));
   await popup.evaluate('[...document.querySelectorAll(".sol-extension-card button")].find(b=>b.textContent==="Épingler").click()');assert(await popup.evaluate('window.__commands.some(c=>c.type==="extension.pin"&&c.id==="demo")'));

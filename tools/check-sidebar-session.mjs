@@ -27,6 +27,6 @@ try{
  await delay(350);
  const point=await popup.evaluate('(()=>{const r=document.querySelector(".session-create").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
  await popup.call('Input.dispatchMouseEvent',{type:'mouseMoved',...point});await delay(200);
- assert.ok(await popup.evaluate('(()=>{const s=getComputedStyle(document.querySelector(".session-create"));return parseFloat(s.borderTopLeftRadius)>=10&&s.borderTopLeftRadius===s.borderBottomLeftRadius&&s.borderTopStyle===s.borderBottomStyle&&s.boxShadow==="none"})()'),'new session keeps a regular rounded border while hovered');
+ assert.ok(await popup.evaluate('(()=>{const s=getComputedStyle(document.querySelector(".session-create"));return parseFloat(s.borderTopLeftRadius)>=10&&s.borderTopLeftRadius===s.borderBottomLeftRadius&&s.borderTopLeftRadius===s.borderTopRightRadius&&s.borderTopStyle===s.borderBottomStyle})()'),'new session keeps a regular rounded border while hovered');
  console.log(JSON.stringify({passed:'hidden selector and compact spacing at three widths and UI scales; original session panel and animated icons; selected session clearly marked',evidence:host.base}));
 }finally{if(ui)await host.close(ui).catch(()=>{});await host.dispose()}

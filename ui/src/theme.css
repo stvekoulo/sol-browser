@@ -17,37 +17,34 @@
 
 :root, [data-surface-theme] {
   color-scheme: light;
-  /* Teinte des surfaces : le fond de la page, coloré par l'accent du site (bleu d'un réseau social, rouge
-     d'un site vidéo…). Sans accent, c'est simplement le fond de la page. */
-  /* La couleur du site reste légèrement adoucie. Sans accent, chaque surface garde son fond neutre. */
-  --page-accent: color-mix(in oklab, var(--site-accent) 66%, #ffffff);
-  --chrome-accent: color-mix(in oklab, var(--site-chrome-accent) 66%, #ffffff);
+  /* Couleur vivante : on garde la teinte du site, mais sa clarté et sa saturation sont fixées ici (OKLCH). Un bleu, un
+     jaune ou un rouge donnent ainsi des surfaces aussi claires et aussi douces, sans virer au gris au contact du fond.
+     Les plafonds de saturation sont ceux du bleu, le plus limité à l'écran : au-delà, il virerait au mauve.
+     Sans couleur de site, la variable est invalide et chaque surface reprend le fond neutre. */
+  --page-accent: oklch(from var(--site-accent) 0.915 min(c * 0.3, 0.04) h);
+  --chrome-accent: oklch(from var(--site-chrome-accent) 0.915 min(c * 0.3, 0.04) h);
+  --tint: var(--page-accent, var(--page-bg));
+  --chrome-tint: var(--chrome-accent, var(--page-bg));
 
-  --tint: color-mix(in srgb, var(--page-bg) 72%, var(--page-accent, var(--page-bg)) 28%);
-  --chrome-tint: color-mix(in srgb, var(--page-bg) 72%, var(--chrome-accent, var(--page-bg)) 28%);
-  --tint-pill: color-mix(in srgb, var(--page-bg) 56%, var(--page-accent, var(--page-bg)) 44%);
-
-  /* Arrière-plan de l'interface (barre du haut, colonne de la carte) : le fond de la page, légèrement teinté. */
-  --chrome-bg: color-mix(in srgb, var(--chrome-tint) 78%, #ffffff 22%);
-
-  /* Même éclaircissement que le haut, avec le réglage de teinte propre à la sidebar. */
-  --bg-sidebar-card: color-mix(in srgb, var(--tint) 78%, #ffffff 22%);
+  /* Arrière-plan de l'interface (barre du haut), et même éclaircissement pour la sidebar, qui a son propre réglage. */
+  --chrome-bg: color-mix(in oklab, var(--chrome-tint) 74%, #ffffff);
+  --bg-sidebar-card: color-mix(in oklab, var(--tint) 74%, #ffffff);
   --border-card: var(--border);
   --shadow-card:
     0 10px 26px rgba(0, 0, 0, 0.06);
 
-  --bg-popup: color-mix(in srgb, var(--tint) 55%, #ffffff 45%);
+  --bg-popup: color-mix(in oklab, var(--tint) 48%, #ffffff);
 
   /* Capsules translucides de la barre supérieure */
   --bg-glass-pill: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--tint-pill) 62%, rgba(255, 255, 255, 0.88)) 0%,
-    color-mix(in srgb, var(--tint-pill) 78%, rgba(255, 255, 255, 0.68)) 100%
+    color-mix(in srgb, var(--tint) 62%, rgba(255, 255, 255, 0.88)) 0%,
+    color-mix(in srgb, var(--tint) 78%, rgba(255, 255, 255, 0.68)) 100%
   );
   --bg-glass-pill-hover: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--tint-pill) 46%, rgba(255, 255, 255, 0.96)) 0%,
-    color-mix(in srgb, var(--tint-pill) 62%, rgba(255, 255, 255, 0.82)) 100%
+    color-mix(in srgb, var(--tint) 46%, rgba(255, 255, 255, 0.96)) 0%,
+    color-mix(in srgb, var(--tint) 62%, rgba(255, 255, 255, 0.82)) 100%
   );
 
   /* Pilules flottantes surélevées (URL sidebar, favoris G/X/Youtube, onglet actif) */
@@ -59,8 +56,8 @@
   --text-dim: rgba(24, 24, 27, 0.74);
   --border: rgba(0, 0, 0, 0.07);
   --border-strong: rgba(0, 0, 0, 0.12);
-  /* Interrupteurs et barres de progression : la couleur du site, un peu éclaircie mais encore lisible. */
-  --accent: color-mix(in oklab, var(--site-accent, #0a84ff) 80%, #ffffff);
+  /* Interrupteurs et barres de progression : la couleur du site, ramenée à une clarté où elle reste lisible. */
+  --accent: oklch(from var(--site-accent, #0a84ff) clamp(0.48, l, 0.6) min(c, 0.2) h);
 
   --shadow-glass-pill:
     0 1px 3px rgba(0, 0, 0, 0.035);
@@ -86,17 +83,15 @@
   color-scheme: dark;
   --light-inactive: #3c3c3e;
   --light-inactive-ring: rgba(255, 255, 255, 0.08);
-  --chrome-bg: color-mix(in srgb, var(--chrome-tint) 66%, #000000 34%);
-  --tint: color-mix(in srgb, var(--page-bg) 80%, var(--page-accent, var(--page-bg)) 20%);
-  --chrome-tint: color-mix(in srgb, var(--page-bg) 80%, var(--chrome-accent, var(--page-bg)) 20%);
-  --tint-pill: color-mix(in srgb, var(--page-bg) 68%, var(--page-accent, var(--page-bg)) 32%);
-
-  --bg-sidebar-card: color-mix(in srgb, var(--tint) 66%, #000000 34%);
+  --page-accent: oklch(from var(--site-accent) 0.31 min(c * 0.28, 0.048) h);
+  --chrome-accent: oklch(from var(--site-chrome-accent) 0.31 min(c * 0.28, 0.048) h);
+  --chrome-bg: color-mix(in oklab, var(--chrome-tint) 52%, #09090b);
+  --bg-sidebar-card: color-mix(in oklab, var(--tint) 52%, #09090b);
   --border-card: var(--border);
   --shadow-card:
     0 6px 16px rgba(0, 0, 0, 0.3);
 
-  --bg-popup: color-mix(in srgb, var(--tint) 44%, #050507 56%);
+  --bg-popup: color-mix(in oklab, var(--tint) 44%, #08080a);
 
   --bg-glass-pill: linear-gradient(
     180deg,
@@ -117,11 +112,7 @@
   --text-dim: rgba(244, 244, 246, 0.78);
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --accent: color-mix(in oklab, var(--site-accent, #409cff) 82%, #ffffff);
-
-  /* En sombre, la couleur du site est adoucie vers un gris moyen plutôt que vers le blanc. */
-  --page-accent: color-mix(in oklab, var(--site-accent) 64%, #17171b);
-  --chrome-accent: color-mix(in oklab, var(--site-chrome-accent) 64%, #17171b);
+  --accent: oklch(from var(--site-accent, #409cff) clamp(0.7, l, 0.82) min(c, 0.17) h);
 
   --shadow-glass-pill:
     0 1px 3px rgba(0, 0, 0, 0.16);
@@ -151,12 +142,15 @@
   --private-accent:#8b5cf6;
   --bg-pill-solid:rgba(255,255,255,0.80);
   --bg-pill-solid-hover:rgba(255,255,255,0.92);
-  --bg-active-tab:color-mix(in oklab,var(--tab-accent,var(--accent)) 23%,rgba(255,255,255,0.86));
-  --border-active-tab:color-mix(in srgb,var(--tab-accent,var(--accent)) 35%,transparent);
+  /* L'onglet actif : la couleur du site, un peu plus soutenue que la surface ; blanc franc si le site n'en a pas. */
+  --tab-tone:oklch(from var(--tab-accent) 0.87 min(c * 0.45, 0.062) h);
+  --bg-active-tab:var(--tab-tone,#ffffff);
+  --border-active-tab:color-mix(in oklab,var(--tab-accent,#18181b) 24%,transparent);
 }
 :root[data-theme="dark"], [data-surface-theme="dark"] {
-  --bg-active-tab:color-mix(in oklab,var(--tab-accent,var(--accent)) 27%,rgba(20,20,24,0.86));
-  --border-active-tab:color-mix(in srgb,var(--tab-accent,var(--accent)) 42%,transparent);
+  --tab-tone:oklch(from var(--tab-accent) 0.38 min(c * 0.5, 0.1) h);
+  --bg-active-tab:var(--tab-tone,#2c2c31);
+  --border-active-tab:color-mix(in oklab,var(--tab-accent,#ffffff) 26%,transparent);
   --bg-pill-solid:rgba(255,255,255,0.065);
   --bg-pill-solid-hover:rgba(255,255,255,0.12);
 }

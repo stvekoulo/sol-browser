@@ -108,6 +108,7 @@ export default function SettingsCloud({ cloud, hidden }: { cloud: CloudState; hi
               </span>
             </span>
             <Switch
+              className="sol-switch"
               checked={!!cloud.auto}
               ariaLabel={t('Sauvegarde automatique', 'Automatic backup')}
               onCheckedChange={on => send({ type: 'cloud.auto', index: on ? 1 : 0 })}
@@ -189,8 +190,6 @@ export default function SettingsCloud({ cloud, hidden }: { cloud: CloudState; hi
             ]}
           />
           <Input
-            className="sol-popup-input"
-            classNames={{ field: 'sol-popup-input-field' }}
             label={t('Adresse e-mail', 'Email')}
             type="email"
             autoComplete="email"
@@ -199,8 +198,6 @@ export default function SettingsCloud({ cloud, hidden }: { cloud: CloudState; hi
             onChange={setEmail}
           />
           <Input
-            className="sol-popup-input"
-            classNames={{ field: 'sol-popup-input-field' }}
             label={t('Mot de passe du compte', 'Account password')}
             type="password"
             autoComplete={mode === 'up' ? 'new-password' : 'current-password'}

@@ -17,12 +17,12 @@
   padding: 0 8px;
 }
 
-/* Éventail au coin des cartes : de la place au-dessus et à droite, sinon le défilement de la liste le coupe. */
+/* L’éventail se pose à cheval sur le bord des cartes : 24 px suffisent autour, sans coupe ni voisin recouvert. */
 .notes-workspace:not(.has-editor) .notes-browser-list.note-cards,
 .notes-workspace:not(.has-editor) .notes-browser-list.note-list {
-  padding-top: 76px;
-  padding-right: 76px;
-  gap: 64px 68px;
+  padding-top: 24px;
+  padding-right: 24px;
+  gap: 24px;
 }
 
 @media (max-width: 1000px) {

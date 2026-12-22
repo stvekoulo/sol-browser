@@ -1,29 +1,13 @@
-.popup.extensions-popup { padding:16px; gap:10px; }
-.extensions-popup :is(.ext-header,.ext-search,.ext-stores,.ext-stores button,h3,.sol-extension-available) {
+.extensions-popup :is(.ext-header,.ext-stores,.ext-stores button,h3) {
   display:flex; align-items:center; gap:10px;
 }
-.ext-header h2 { flex:1; margin:0; font-size:17px; font-weight:600; }
-.ext-header button { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; }
-.extensions-popup .ext-info,.extensions-popup .row-sub,.ext-empty {
-  color:var(--text-dim); font-size:12px; line-height:1.45; overflow-wrap:anywhere;
-}
-.ext-search { background:var(--bg-tab-hover); border-radius:12px; padding:0 12px; min-height:36px; color:var(--text-dim); }
-.ext-search input { flex:1; min-width:0; font:inherit; color:var(--text); background:none; border:none; outline:none; }
-.ext-search:focus-within { box-shadow:inset 0 0 0 1px var(--accent); }
-.extensions-popup .popup-list { gap:5px; max-height:min(370px,55vh); scrollbar-width:thin; scrollbar-color:var(--border-strong) transparent; }
+.ext-header h2 { margin:0; font-size:14px; font-weight:600; }
+.ext-info,.ext-empty { color:var(--text-dim); font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+.extensions-popup .popup-list { gap:6px; max-height:min(370px,55vh); }
 .extensions-popup h3 { margin:8px 0 4px; font-size:13px; font-weight:600; }
 .extensions-popup h3 span { font-size:11px; border-radius:10px; background:var(--bg-tab-hover); padding:2px 6px; }
 .ext-empty { padding:4px 0; }
-.extensions-popup .sol-extension-available { padding:8px; border-radius:12px; }
-.ext-logo { display:grid; place-items:center; width:34px; height:34px; flex:none; color:var(--text-dim); }
-.ext-logo img { width:28px; height:28px; object-fit:contain; }
-.ext-logo:has(img:not([hidden])) svg { display:none; }
-.extensions-popup .sol-extension-available .row-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:550; }
-.extensions-popup .sol-extension-available .pill-action { display:flex; align-items:center; gap:4px; padding:6px 11px; flex:none; }
 .ext-stores { border-top:1px solid var(--border-card); padding-top:12px; flex-wrap:wrap; }
 .ext-stores button { flex:1 1 175px; justify-content:space-between; padding:11px; border-radius:12px; font-size:12px; background:var(--bg-tab-hover); }
-.ext-stores button:hover,.ext-header button:hover,.extensions-popup .sol-extension-available:hover { background:var(--bg-pill-solid-hover); }
-.extensions-popup>.row { padding:6px 8px; }
-
-.ext-search input:focus-visible { outline:none; }
-@media (forced-colors:active) { .ext-search:focus-within { outline:1px solid Highlight; } }
+.ext-stores button:hover { background:var(--bg-pill-solid-hover); }
+.extensions-popup > .pill-action { align-self:flex-start; }

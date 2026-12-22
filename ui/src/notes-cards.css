@@ -34,12 +34,8 @@
   padding: 4px 22px 14px;
 }
 .notes-collection-tools .notes-search {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 100px;
-  margin: 0;
-}
-.notes-collection-tools input {
-  font-size: 12px;
 }
 .notes-rail-toggle {
   display: none;

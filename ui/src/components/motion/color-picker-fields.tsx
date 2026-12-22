@@ -40,8 +40,8 @@ export function ColorPickerHexInput({
   };
 
   return (
-    <div ref={scope} className={cn("relative min-w-0 flex-1", className)}>
-      <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
+    <div ref={scope} className={cn("sol-field min-w-0 flex-1", className)}>
+      <span aria-hidden="true" className="sol-field-icon pointer-events-none">
         #
       </span>
       <input
@@ -75,7 +75,7 @@ export function ColorPickerHexInput({
             setDraft(null);
           }
         }}
-        className={cn(FIELD_CLASS, "pr-3 pl-6 font-mono uppercase")}
+        className="tabular-nums uppercase"
       />
     </div>
   );

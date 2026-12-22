@@ -1,9 +1,9 @@
 import { Button } from '@/components/motion/button/base';
 import { RangeSlider } from '@/components/motion/range-slider';
+import PanelClose from './PanelClose';
 import { send } from './bridge';
 import FanSettings from './FanSettings';
 import { t, useLang } from './i18n';
-import { Icon } from './Icons';
 import type { Content } from './PopupTypes';
 import { SettingsAppearance } from './SettingsAppearance';
 import { HomeField } from './SettingsFields';
@@ -46,9 +46,7 @@ export default function SettingsPopup({
     <div key={opening} className="popup settings-popup arriving">
       <div className="popup-header">
         <span className="popup-header-title">{t('Paramètres', 'Settings')}</span>
-        <Button variant="ghost" size="sm" pressScale={0.97} className="settings-close" aria-label={t('Fermer', 'Close')} onClick={() => send({ type: 'popup.close' })}>
-          <Icon d="M4 4l8 8M12 4l-8 8" size={14} />
-        </Button>
+        <PanelClose />
       </div>
 
       <p className="settings-intro">{t('Les modifications sont enregistrées automatiquement.', 'Changes are saved automatically.')}</p>

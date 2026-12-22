@@ -18,18 +18,18 @@ const click=async(ui,selector)=>{
   for(const type of ['mousePressed','mouseReleased'])await ui.call('Input.dispatchMouseEvent',{type,...point,button:'left',buttons:type==='mousePressed'?1:0,clickCount:1});
 };
 try{
-  sidebar=await host.launch();top=await host.connect('');const popup=await host.connect('#popup');
+  sidebar=await host.launch();top=await host.connect('');let popup; // créée à sa première ouverture
   await top.evaluate('window.__topState=null;window.__topErrors=[];chrome.webview.addEventListener("message",e=>{if(e.data.tabs)window.__topState=e.data});window.addEventListener("error",e=>window.__topErrors.push(e.message))');
   for(const [where,value,pick] of [['top','/notes','enter'],['top',':notes','enter'],['top','/notes','keyboard'],['top','/notes','click']]){
-    const before=await sidebar.evaluate('window.__sidebarState.tabs.map(t=>t.id)');await cmd(sidebar,{type:'tab.open'});
+    const before=await sidebar.evaluate('window.__sidebarState.tabs.map(t=>t.id)');const known=new Set((await host.targets()).map(t=>t.id));await cmd(sidebar,{type:'tab.open'});
     const id=await host.wait(()=>sidebar.evaluate(`!${JSON.stringify(before)}.includes(window.__sidebarState.activeId)&&window.__sidebarState.activeId`),'fresh tab');
     await host.wait(()=>top.evaluate(`document.querySelector('.address-pill')?.dataset.tabId==='${id}'`),'address ready');
-    const home=await host.connect(settings.HomePage);await host.wait(()=>home.evaluate('!!document.querySelector(".start-page")').catch(()=>false),'real Sol home');
+    const fresh=await host.wait(async()=>(await host.targets()).find(t=>t.url===settings.HomePage&&!known.has(t.id)),'page du nouvel onglet'),home=await host.connect(settings.HomePage,fresh.id);await host.wait(()=>home.evaluate('!!document.querySelector(".start-page")').catch(()=>false),'real Sol home');
     page=home;
     await home.evaluate('document.body.style.backgroundImage="linear-gradient(red,blue)";localStorage.setItem("sol.notes.editor","source");window.__notes=null;chrome.webview.addEventListener("message",e=>{if(e.data.popup==="notes")window.__notes=e.data})');
     const ui=top,selector='.address-form input';
     await click(ui,selector);await press(ui,'a',65,2);await ui.call('Input.insertText',{text:value});
-    await host.wait(()=>popup.evaluate('document.querySelector("[role=option]")?.textContent.includes("Notes")').catch(()=>false),'Notes suggestion');
+    popup??=await host.connect('#popup');await host.wait(()=>popup.evaluate('document.querySelector("[role=option]")?.textContent.includes("Notes")').catch(()=>false),'Notes suggestion');
     if(pick==='keyboard'){
       await host.wait(()=>ui.evaluate(`document.querySelector(${JSON.stringify(selector)}).getAttribute('aria-expanded')==='true'`),'address suggestions ready');
       await ui.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
@@ -65,8 +65,10 @@ try{
     await host.wait(()=>home.evaluate('document.querySelector(".notes-writing")?.value==="Un texte conservé dans le même onglet."'),'note content survives history navigation');
     await cmd(sidebar,{type:'tab.close',id});
     await host.wait(()=>sidebar.evaluate(`window.__sidebarState.tabs.every(t=>t.id!=='${id}')`),'tab fully closed');
+    // Le dernier onglet libre fermé, Sol en rouvre un vierge : l’attendre évite de le confondre avec le suivant.
+    await host.wait(async()=>(await host.targets()).some(t=>t.url===settings.HomePage&&t.id!==fresh.id),'onglet vierge');
   }
-  const remoteTab=await sidebar.evaluate('window.__sidebarState.tabs.find(t=>t.id===window.__sidebarState.activeId)');
+  const remoteTab=await sidebar.evaluate('window.__sidebarState.tabs.find(t=>t.url.endsWith("/2"))');
   const remote=await host.connect(remoteTab.url);
   await remote.evaluate('window.__internalReplies=[];chrome.webview.addEventListener("message",e=>{if(e.data.popup==="notes"||e.data.event==="start")window.__internalReplies.push(e.data)});chrome.webview.postMessage(JSON.stringify({type:"notes.ready"}));chrome.webview.postMessage(JSON.stringify({type:"start.ready"}))');
   await delay(250);assert.equal(await remote.evaluate('window.__internalReplies.length'),0,'remote sites cannot request internal page data');

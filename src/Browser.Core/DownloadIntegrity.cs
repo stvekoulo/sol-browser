@@ -59,15 +59,22 @@ public static class DownloadIntegrity
             || trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase);
     }
 
+    public static bool LooksLikeJsonError(string mediaType, string? expectedFileName) =>
+        Path.GetExtension(expectedFileName?.Trim() ?? "") is { Length: > 0 } ext && !TextDocumentExtensions.Contains(ext)
+        && mediaType.EndsWith("json", StringComparison.OrdinalIgnoreCase);
+
     public static AnnouncedHash? ReadServerHash(HttpResponseMessage response)
     {
         if (TryHeader(response.Headers, "Repr-Digest", out var repr) && ParseStructuredDigest(repr) is { } structured)
             return structured;
         if (TryHeader(response.Headers, "Digest", out var digest) && ParseLegacyDigest(digest) is { } legacy)
             return legacy;
-        if (response.Content.Headers.ContentMD5 is { Length: 16 } md5)
+        // Content-MD5 porte sur le corps envoyé : sur une plage partielle, ce n'est pas l'empreinte du fichier.
+        if (response.Content.Headers.ContentMD5 is { Length: 16 } md5
+            && (response.Content.Headers.ContentRange is not { } range || (range.From == 0 && range.To == range.Length - 1)))
             return new("MD5", md5);
-        if (TryHeader(response.Headers, "x-goog-hash", out var goog) && ParseGoogHash(goog) is { } gcs)
+        // Objet stocké compressé puis livré décompressé : l'empreinte est celle de la version compressée.
+        if ((!TryHeader(response.Headers, "x-goog-stored-content-encoding", out var stored) || stored == "identity") && TryHeader(response.Headers, "x-goog-hash", out var goog) && ParseGoogHash(goog) is { } gcs)
             return gcs;
         return null;
     }

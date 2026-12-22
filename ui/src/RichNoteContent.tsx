@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import Vditor from 'vditor';
 import iconsSource from 'vditor/dist/js/icons/ant.js?raw';
 import { t, useLang } from './i18n';
-import { attachNoteBlob } from './NoteAudio';
+import { attachNoteBlob } from './noteFile';
 import 'vditor/dist/index.css';
 
 export default function RichNoteContent({

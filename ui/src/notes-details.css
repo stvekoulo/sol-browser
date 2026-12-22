@@ -77,14 +77,6 @@
   font-weight: 500;
 }
 .note-details textarea {
-  width: 100%;
-  min-height: 70px;
-  box-sizing: border-box;
-  border: 1px solid var(--border-card);
-  border-radius: 12px;
-  background: var(--bg-tab-hover);
-  color: var(--text);
-  padding: 10px;
   margin: 10px 0;
 }
 .note-details label {
@@ -182,14 +174,10 @@
   flex-direction: column;
   gap: 8px;
 }
-.note-policy input {
-  width: 60px;
-  padding: 6px;
+.note-policy .sol-field {
+  display: inline-flex;
+  width: 84px;
   margin: 5px;
-  border: 1px solid var(--border-card);
-  border-radius: 9px;
-  background: var(--bg-tab-hover);
-  color: var(--text);
 }
 .note-export-filter {
   padding: 8px;

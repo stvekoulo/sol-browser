@@ -13,7 +13,8 @@ function siteAccent(ev: HostEvent) {
   if (ev.accent) return ev.accent;
   const rgb = ev.bg?.startsWith('#') ? ev.bg.slice(1).match(/../g)?.map(value => parseInt(value, 16))
     : ev.bg?.match(/[\d.]+/g)?.slice(0, 3).map(Number);
-  return rgb?.length === 3 && Math.max(...rgb) - Math.min(...rgb) > 12 ? ev.bg : null;
+  // Un blanc cassé, comme le fond des pages internes, n'est pas une couleur de site : il ternirait toute l'interface.
+  return rgb?.length === 3 && Math.max(...rgb) - Math.min(...rgb) > 20 ? ev.bg : null;
 }
 
 export function sidebarTheme(element:HTMLElement|null){

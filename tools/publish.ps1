@@ -44,17 +44,13 @@ foreach ($a in $Arch) {
         if (Test-Path $file) { Copy-Item $file $app }
     }
 
-    # Sur x64, onnxruntime.dll et onnxruntime_providers_shared.dll sont requis par Microsoft.ML.OnnxRuntime
-    # pour Silero VAD dans SolVoiceSegmenter. DirectML.dll reste inutilisé partout ; sur arm64 et x86, où la
-    # voix locale est désactivée, le runtime ONNX natif et les bibliothèques d'importation .lib sont retirés.
-    $unused = if ($a -eq 'x64') { @('DirectML.dll') } else { @('onnxruntime.dll', 'onnxruntime_providers_shared.dll', 'DirectML.dll') }
+    # Apportés par le SDK Windows et jamais chargés par Sol.
+    $unused = 'onnxruntime.dll', 'onnxruntime_providers_shared.dll', 'DirectML.dll'
     foreach ($name in $unused) {
         $file = Join-Path $app $name
         if (Test-Path -LiteralPath $file) { [IO.File]::Delete($file) }
     }
-    if ($a -ne 'x64') {
-        Get-ChildItem -LiteralPath $app -Filter '*.lib' -File -ErrorAction SilentlyContinue | Remove-Item -Force
-    }
+    Get-ChildItem -LiteralPath $app -Filter '*.lib' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
     $zip = Join-Path $Out "Sol-$version-win-$a.zip"
     if (Test-Path $zip) { [IO.File]::Delete($zip) }

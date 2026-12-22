@@ -84,8 +84,8 @@ export function SettingsPopupList({
           <span className="row-title">{t('Extensions', 'Extensions')}</span>
           <span className="row-sub">
             {t(
-              'Ajouter celles de vos autres navigateurs (Mots de passe iCloud, par exemple) ou un dossier d’extension.',
-              'Add the ones from your other browsers (iCloud Passwords, for example) or an extension folder.',
+              'Les installer depuis les boutiques Chrome et Edge, les épingler ou les retirer.',
+              'Install them from the Chrome and Edge stores, pin them or remove them.',
             )}
           </span>
         </span>
@@ -208,7 +208,6 @@ export function SettingsPopupList({
         </span>
       </div>
 
-      {settingsSection === 'privacy' && <SiteData status={content.siteData} key={opening} />}
       {settingsSection === 'privacy' && content.sites.length > 0 && (
         <div className="setting-sub">
           {content.sites.map(site => (
@@ -231,6 +230,7 @@ export function SettingsPopupList({
           ))}
         </div>
       )}
+      {settingsSection === 'privacy' && <SiteData status={content.siteData} key={opening} />}
     </div>
   );
 }

@@ -1,9 +1,10 @@
-import { Puzzle, ArrowUpRight, Search, Plus, CodeXml, X } from 'lucide-react';
+import { Puzzle, ArrowUpRight, Search, CodeXml } from 'lucide-react';
 import './extensions.css';
 import { useState } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { Card } from '@/components/motion/card';
 import { Switch } from '@/components/motion/switch';
+import PanelClose from './PanelClose';
 import { send } from './bridge';
 import { t } from './i18n';
 import { Icon } from './Icons';
@@ -14,7 +15,6 @@ export default function ExtensionsPopup({ content }: { content: Extract<Content,
   const filter = query.trim().toLowerCase();
   const matches = (name: string) => name.toLowerCase().includes(filter);
   const installed = content.installed.filter(e => matches(e.name));
-  const available = content.available.filter(e => matches(e.name + ' ' + e.from));
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   return (
@@ -31,13 +31,13 @@ export default function ExtensionsPopup({ content }: { content: Extract<Content,
       <header className="ext-header">
         <Puzzle size={19} />
         <h2>Extensions</h2>
-        <button aria-label={t('Fermer','Close')} onClick={() => send({type:'popup.close'})}><X size={16}/></button>
+        <PanelClose />
       </header>
       <div className="ext-info">
         {t('Actives dans toutes les sessions sauf en navigation privée. Rechargez les pages après chaque changement.', 'Active across sessions except in private browsing. Reload pages after each change.')}
       </div>
-      {content.installed.length + content.available.length > 4 && (
-        <label className="ext-search">
+      {content.installed.length > 4 && (
+        <label className="ext-search sol-field">
           <Search size={16}/>
           <input type="search" value={query} placeholder={t('Rechercher une extension','Search extensions')}
             aria-label={t('Rechercher une extension','Search extensions')}
@@ -45,13 +45,13 @@ export default function ExtensionsPopup({ content }: { content: Extract<Content,
         </label>
       )}
       {content.devMode && (
-        <Button variant="ghost" size="sm" className="row" onClick={() => send({ type: 'extension.folder' })}>
-          <span className="row-title">{t('Charger une extension décompressée…', 'Load unpacked extension…')}</span>
+        <Button variant="ghost" size="sm" className="pill-action" onClick={() => send({ type: 'extension.folder' })}>
+          {t('Charger une extension décompressée…', 'Load unpacked extension…')}
         </Button>
       )}
       <div className="popup-list">
         {!filter && !installed.length && <div className="ext-empty">{t('Aucune extension installée', 'No extensions installed')}</div>}
-        {filter && !installed.length && !available.length && <div className="ext-empty" role="status">{t('Aucun résultat', 'No results')}</div>}
+        {filter && !installed.length && <div className="ext-empty" role="status">{t('Aucun résultat', 'No results')}</div>}
         {!!installed.length && <h3>{t('Installées','Installed')} <span>{installed.length}</span></h3>}
         {installed.map(e => (
           <Card key={e.id} size="compact" className="sol-extension-card" data-extension={e.id}>
@@ -131,22 +131,6 @@ export default function ExtensionsPopup({ content }: { content: Extract<Content,
               )}
             </div>
           </Card>
-        ))}
-        {!!available.length && <h3>{t('Dans vos autres navigateurs','From your other browsers')} <span>{available.length}</span></h3>}
-        {available.map(e => (
-          <div key={e.id} className="sol-extension-available">
-            <span aria-hidden="true" className="ext-logo">
-              <Puzzle size={19}/>
-              {e.icon && <img src={e.icon} alt="" onError={event => { event.currentTarget.hidden = true; }} />}
-            </span>
-            <span className="setting-text" title={e.name}>
-              <span className="row-title">{e.name}</span>
-              <span className="row-sub">{e.from}</span>
-            </span>
-            <Button variant="ghost" size="sm" className="pill-action" onClick={() => send({ type: 'extension.add', id: e.id })}>
-              <Plus size={13}/>{t('Ajouter', 'Add')}
-            </Button>
-          </div>
         ))}
       </div>
       <div className="ext-stores">

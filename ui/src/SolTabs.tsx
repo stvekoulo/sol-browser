@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { GlassLens } from '@/components/liquid-glass/glass-lens';
+import { GlassLens } from './chromeGlass';
 import { useChromeGlass } from './useChromeGlass';
 import { send } from './bridge';
 import './sol-tabs.css';

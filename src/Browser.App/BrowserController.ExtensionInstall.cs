@@ -96,9 +96,6 @@ public sealed partial class BrowserController
         }
     }
 
-    private Task AddExtensionAsync(string id) =>
-        _extensionOffers.TryGetValue(id, out var offer) ? InstallExtensionAsync(offer.Folder, offer.Id) : Task.CompletedTask;
-
     private async Task AddExtensionFolderAsync()
     {
         var picker = new Windows.Storage.Pickers.FolderPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.Downloads };

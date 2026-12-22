@@ -23,7 +23,6 @@ L’éditeur Vditor 3.11.2, également utilisé par Blinko, est embarqué avec s
 | Déplacement de tags | Déposer un tag sur un autre pour en faire un sous-tag ; déplacement cyclique refusé. |
 | Références | Liens `[[id]]` ou `[[titre]]`, sélecteur de note et liens entrants. IDs réattribués et références réécrites à l’import Sol. |
 | Images et documents | Vue Fichiers, pièces jointes, collage et dépôt de fichiers, aperçu agrandi des images et enregistrement via le sélecteur Windows. |
-| Audio | Enregistrement vocal sur autorisation explicite du microphone, annulation, lecture et export du fichier ; aucune transcription IA. |
 | Archives | Archivage/désarchivage manuel, individuel ou multiple. |
 | Archivage programmé | Réglage désactivé initialement ; anciennes idées non épinglées archivées pendant que Sol fonctionne, sans affecter la note ouverte. |
 | Corbeille | Suppression récupérable, restauration et suppression définitive confirmée. Les pièces jointes partagées par d’autres notes restent conservées. |
@@ -61,6 +60,6 @@ Les backups complets PostgreSQL `.bko` restent un format de serveur ; utiliser l
 
 - `dotnet test tests/Browser.Core.Tests/Browser.Core.Tests.csproj -c Release` : migration, persistance, versions, actions atomiques, liens d’import, ZIP, Memos, fichiers, échecs disque et archivage.
 - `node tools/check-notes-model.mjs` : recherche, filtres, mapping des listes cochables et métadonnées modifiées.
-- `node tools/check-notes.mjs <Sol.exe>` : profil jetable dans le vrai Sol, sauvegarde et frappe rapide, tags, références, cases cochables, versions, images, audio synthétique, actions, saisie dans l’éditeur riche hors ligne, HTML non exécutable, petite fenêtre et redémarrage.
+- `node tools/check-notes.mjs <Sol.exe>` : profil jetable dans le vrai Sol, sauvegarde et frappe rapide, tags, références, cases cochables, versions, images, actions, saisie dans l’éditeur riche hors ligne, HTML non exécutable, petite fenêtre et redémarrage.
 - Compilation TypeScript/Vite et WinUI. Régressions de la sidebar et de la navigation vérifiées séparément.
 - Le microphone physique et les dialogues de sélection de fichiers demandent encore une validation manuelle. Les limites d’import sont testées dans le noyau ; aucune base ou note personnelle n’est utilisée pour les tests.

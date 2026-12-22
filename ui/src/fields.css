@@ -1,0 +1,49 @@
+/* Champs de saisie et listes de choix : une seule forme dans tout le navigateur. Une ligne est une pilule de 36 px, plusieurs
+   lignes sont une carte à 16 px. Un seul contour, neutre, qui s’affirme pendant la saisie : ni ombre, ni halo, ni couleur du site.
+   La classe se pose sur le champ, ou sur son enveloppe quand il porte une icône ou un bouton. */
+.sol-field {
+  display:flex; align-items:center; gap:9px; box-sizing:border-box;
+  width:100%; min-width:0; height:36px; min-height:36px; padding:0 13px;
+  border:1px solid var(--border); border-radius:var(--radius-pill);
+  background:var(--bg-tab-hover); box-shadow:none; outline:none;
+  color:var(--text); font:400 13px/1.4 var(--font); text-align:left; user-select:text;
+  transition:border-color var(--fast) var(--ease-out);
+}
+textarea.sol-field { display:block; height:auto; min-height:84px; padding:9px 13px; border-radius:16px; line-height:1.5; resize:vertical; scrollbar-width:thin; }
+.sol-field.tall { height:auto; padding:9px 9px 9px 13px; border-radius:16px; }
+.sol-field:hover { border-color:var(--border-strong); }
+.sol-field:is(:focus,:focus-within,[aria-expanded="true"]) { border-color:color-mix(in srgb,var(--text) 50%,transparent); }
+.sol-field.invalid { border-color:var(--danger-text); }
+.sol-field :is(input,textarea) {
+  flex:1; width:100%; min-width:0; height:100%; margin:0; padding:0;
+  border:0; border-radius:0; background:none; box-shadow:none; outline:none; color:inherit; font:inherit;
+}
+.sol-field input::-webkit-search-cancel-button { display:none; }
+.sol-field > :is(svg,.sol-field-icon) { flex:none; color:var(--text-dim); }
+:is(.sol-field,.sol-field input,.sol-field textarea)::placeholder { color:var(--text-dim); opacity:1; }
+.sol-field:has(:disabled),.sol-field:disabled { opacity:.55; }
+
+/* Case à cocher : la même partout, dont le contour décoché se voit sur tous les fonds. */
+:root button[role="checkbox"] {
+  flex:none; width:20px; height:20px; min-width:20px; min-height:20px; padding:0; justify-content:center;
+  border:1px solid color-mix(in srgb,var(--text) 50%,transparent); border-radius:6px; background:transparent; box-shadow:none; color:var(--page-bg);
+}
+:root button[role="checkbox"]:is([aria-checked="true"],[aria-checked="mixed"]) { border-color:var(--accent); background:var(--accent); }
+button[role="checkbox"] svg { width:14px; height:14px; }
+
+/* Libellé posé au-dessus d’un champ. */
+.sol-field-label { font-size:12px; font-weight:500; color:var(--text-dim); }
+
+/* Fermer un panneau : le même bouton rond partout. */
+.panel-close {
+  display:grid; place-items:center; flex:none; width:28px; height:28px; margin-left:auto; padding:0; border-radius:50%;
+  background:var(--glass-face); box-shadow:var(--glass-edge); color:var(--text-dim);
+}
+.panel-close:hover { background:var(--glass-face-hover); color:var(--text); }
+
+/* Le repère de sélection sert au clavier (keyboardFocus.ts) : ouvrir un menu ou cliquer n’entoure rien.
+   Transparent plutôt qu’absent, pour que les thèmes à contraste élevé de Windows le montrent toujours. */
+:root:not([data-keyboard]) :focus-visible {
+  outline-color:transparent!important;
+  --tw-ring-shadow:0 0 #0000!important; --tw-ring-offset-shadow:0 0 #0000!important;
+}

@@ -2,7 +2,7 @@
 
 # Sol
 
-**Sol browser** is a light web browser for Windows, with tabs in a sidebar, Chrome Web Store and Microsoft Edge Add-ons extensions, local voice on Windows x64, and tools for web developers. Its interface takes the colours of the page you are looking at.
+**Sol browser** is a light web browser for Windows, with tabs in a sidebar, Chrome Web Store and Microsoft Edge Add-ons extensions, and tools for web developers. Its interface takes the colours of the page you are looking at.
 
 *[Version française](README.fr.md)*
 
@@ -22,7 +22,7 @@
 - Named, coloured tab groups, split view (two pages side by side), reader mode (`F9`), bookmarks and history.
 - **Isolated tab sessions** (`Ctrl+Shift+B`): open tabs with separate cookies and site accounts inside the same profile, alongside separate profiles and private windows erased when closed.
 - **Extensions** from the Chrome Web Store, Microsoft Edge Add-ons, imported from installed Chromium browsers, or loaded unpacked in **Developer mode** (with one-click reload from source).
-- **Rich offline notes** (`Ctrl+Shift+M`, quick note `Ctrl+Shift+Q`) with Markdown, attachments and voice memos.
+- **Rich offline notes** (`Ctrl+Shift+M`, quick note `Ctrl+Shift+Q`) with Markdown and attachments.
 - **Fast downloads and media**: multi-connection HTTP downloads on servers that support byte ranges, plus video and audio downloads using official `yt-dlp`, `FFmpeg` and `Deno` releases fetched on demand and verified by SHA-256.
 - Shortcuts that open their site in place, and session restore at startup.
 - Sol opens in full screen with its whole interface; the green button switches to a window. A video in full screen takes the entire screen.
@@ -67,7 +67,6 @@ An optional assistant that runs on **your own ChatGPT Plus or Pro plan** through
 - **One-click actions.** *Summarize* in the address bar; right-click a selection to explain or translate it (six languages), or a text field to fix, rephrase or translate it, then replace the text.
 - **Chat panel** on the right for quick questions, able to look at the open tab.
 - **Browser agent:** inspect form constraints and errors, fill fields, use the keyboard, extract tables and real links, wait for page results, find, duplicate and pin tabs, and prepare a workspace with a note. The agent verifies results and refreshes stale references before retrying.
-- **Local voice on Windows x64 (`Ctrl+M`):** microphone audio is segmented on-device by Silero VAD and transcribed locally by Parakeet (`transcribe.cpp`), then only the transcribed text goes to ChatGPT and replies are spoken locally by Piper with the beUI Voice Orb. Speech models download only if you install voice support, verified by SHA-256 into `%USERPROFILE%\.sol\voice-models`.
 - **Web development help:** explain console or network errors with ChatGPT, suggest code fixes, control capture and HTTP mocks, open DevTools and test responsive layouts. Diagnostics are sent only for requested analysis, with known secrets masked.
 - **Notes:** search, summarize, or create a rich note from an instruction.
 - **Topics on the start page:** bookmarks and history sorted into categories once a day. Off by default; only titles and domains are sent.
@@ -106,7 +105,6 @@ Get-FileHash .\Sol-1.2.13-win-x64-Setup.exe -Algorithm SHA256
 
 - No telemetry sent to Sol's author. Sol AI and Sol Cloud are optional.
 - Bookmarks, history, notes, passwords and settings stay on your computer unless you export a backup or upload an end-to-end encrypted archive to Sol Cloud (whose encryption key stays only on your PC under Windows DPAPI and is erased on sign-out).
-- On Windows x64, local voice processes microphone audio on your PC; only transcribed text is sent to OpenAI when signed in, and voice models are downloaded from Hugging Face on demand.
 - Connections Sol makes on its own or on feature use:
   - search suggestions, sent to your search engine as you type in the address bar (can be turned off);
   - a check for a newer Sol on GitLab at startup (installed copies only) and store update checks for installed Chrome/Edge store extensions;
@@ -123,7 +121,6 @@ Get-FileHash .\Sol-1.2.13-win-x64-Setup.exe -Algorithm SHA256
 | `Ctrl+Shift+N` | New private window |
 | `Ctrl+Shift+B` | Isolated session for this tab |
 | `Ctrl+L` | Address bar |
-| `Ctrl+M` | Start or stop Sol AI voice (Windows x64) |
 | `Ctrl+Shift+M` / `Ctrl+Shift+Q` | Open notes / quick note |
 | `Ctrl+Shift+P` | Command palette |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
@@ -154,7 +151,7 @@ Release files for the three architectures: `pwsh tools/publish.ps1 -Arch x64,arm
 - **Host**: C# / .NET 10 with WinUI 3 (`src/Browser.App`). It owns all state.
 - **Logic**: plain, tested C# with no UI dependency (`src/Browser.Core`, tests in `tests/`).
 - **Interface**: React and TypeScript (`ui/`), loaded from local files under a strict content security policy, with offline Vditor note editing and [beUI](https://beui.dev) agent components.
-- **Sol AI & Voice**: the ChatGPT Responses API with *Sign in with ChatGPT* (OAuth PKCE, tokens protected by Windows DPAPI), page tools in `src/Browser.App/inject/agent.js`, and a local x64 voice runtime (`tools/voice-worker`, Silero VAD + `transcribe.cpp` + Piper).
+- **Sol AI**: the ChatGPT Responses API with *Sign in with ChatGPT* (OAuth PKCE, tokens protected by Windows DPAPI) and page tools in `src/Browser.App/inject/agent.js`.
 - **Sol Cloud**: optional Hono / PostgreSQL / S3 backup service (`cloud/`) storing only client-sealed archives.
 - **Installer and updates**: [Velopack](https://velopack.io), reading the releases of this repository.
 

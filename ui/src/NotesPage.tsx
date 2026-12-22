@@ -1,3 +1,4 @@
+import { ListFilter, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { send } from './bridge';
@@ -167,13 +168,13 @@ export default function NotesPage() {
         <header className="notes-collection-header">
           <div>
             <Button variant="ghost" size="sm" whileHover={undefined} pressScale={0.98} className="notes-tool notes-rail-toggle" aria-haspopup="dialog" aria-expanded={rail} aria-label={t('Afficher les filtres', 'Show filters')} onClick={() => setRail(!rail)}>
-              ☷
+              <ListFilter size={16} strokeWidth={1.75} aria-hidden />
             </Button>
             <h2>{tag ? `#${tag}` : views.find(v => v[0] === view)?.[1]}</h2>
             <span>{items.length}</span>
           </div>
           <Button variant="ghost" size="sm" className="pill-action" onClick={() => choose('')}>
-            {t('Nouvelle note', 'New note')} +
+            <Plus size={14} strokeWidth={2} aria-hidden /> {t('Nouvelle note', 'New note')}
           </Button>
         </header>
 

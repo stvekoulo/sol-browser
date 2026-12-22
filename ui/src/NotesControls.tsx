@@ -38,10 +38,10 @@ export default function NotesControls({
         {t('Importer', 'Import')}
       </Button>
       <details className="notes-menu">
-        <summary>{t('Exporter', 'Export')}</summary>
+        <summary className="pill-action">{t('Exporter', 'Export')}</summary>
         <Card size="compact" className="sol-surface-card sol-inline-menu">
           <Checkbox
-            className="sol-checkbox note-export-filter"
+            className="note-export-filter"
             label={t('La vue filtrée', 'Filtered view')}
             checked={current}
             onCheckedChange={setCurrent}
@@ -76,7 +76,7 @@ export default function NotesControls({
         >
           <label>
             {t('Idées non épinglées après', 'Unpinned ideas after')}
-            <input key={days} name="days" type="number" min="0" max="3650" defaultValue={days} required />{' '}
+            <input key={days} className="sol-field" name="days" type="number" min="0" max="3650" defaultValue={days} required />{' '}
             {t('jours (0 : désactivé)', 'days (0: disabled)')}
           </label>
           <Button variant="ghost" size="sm" whileHover={undefined} pressScale={0.98} type="submit" className="pill-action">

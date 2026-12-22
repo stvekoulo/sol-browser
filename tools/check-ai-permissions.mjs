@@ -14,18 +14,16 @@ const command=c=>ui.evaluate(`chrome.webview.postMessage(${JSON.stringify(JSON.s
 async function openChat() {
   await command({type:'chat.toggle'});chat=await host.connect('#chat');
   await host.wait(()=>chat.evaluate('!!document.querySelector(".sol-chat-input textarea")'),'ready chat');
-  await chat.evaluate(`window.__native=[];window.__commands=[];chrome.webview.addEventListener('message',e=>{if(e.data.chat||e.data.voice)__native.push(e.data)});const post=chrome.webview.postMessage.bind(chrome.webview);chrome.webview.postMessage=m=>{__commands.push(JSON.parse(m));post(m)}`);
+  await chat.evaluate(`window.__native=[];window.__commands=[];chrome.webview.addEventListener('message',e=>{if(e.data.chat)__native.push(e.data)});const post=chrome.webview.postMessage.bind(chrome.webview);chrome.webview.postMessage=m=>{__commands.push(JSON.parse(m));post(m)}`);
   await command({type:'chat.ready'});await host.wait(()=>chat.evaluate('__native.some(m=>m.chat)'),'native chat state');
 }
 try {
   ui=await host.launch(900,1250);const normal=await ui.evaluate('window.__sidebarState.activeId');await openChat();
-  assert.equal(await chat.evaluate(`document.querySelectorAll('[aria-label="Mode vocal"],[aria-label="Voice mode"]').length`),0,'voice uses its keyboard shortcut');
-  assert.equal(await chat.evaluate('document.querySelectorAll(".sol-voice,[data-slot=voice-orb]").length'),0,'voice remains closed until requested');
-  assert.equal(await chat.evaluate('performance.getEntriesByType("resource").some(r=>r.name.includes("/SolVoice-"))'),false,'voice chunk is not loaded');
+  assert.equal(await chat.evaluate(`document.querySelectorAll('[aria-label="Mode vocal"],[aria-label="Voice mode"]').length`),0,'no voice mode');
   await command({type:'settings.open',x:500,y:58});const popup=await host.connect('#popup');
   await host.wait(()=>popup.evaluate('!!document.querySelector(".settings-nav")'),'settings');
   await popup.evaluate('[...document.querySelectorAll(".settings-nav [role=radio]")].at(-1).click()');
-  const toggle=`[...document.querySelectorAll('.ai-settings [role=switch]')].find(b=>/Toujours autoriser|Always allow/.test(b.textContent))`;
+  const toggle=`[...document.querySelectorAll('.ai-settings [role=switch]')].find(b=>/Toujours autoriser|Always allow/.test(b.ariaLabel))`;
   await host.wait(()=>popup.evaluate(`!!(${toggle})`),'permission switch');
   assert.equal(await popup.evaluate(`(${toggle}).getAttribute('aria-checked')`),'false');await popup.evaluate(`(${toggle}).click()`);
   await host.wait(async()=>!!(await settings()).SolAiAutoApproveActions,'grant persisted');
@@ -34,7 +32,7 @@ try {
   await command({type:'popup.close'});await host.close(ui);ui=await host.launch(900,1250);await openChat();
   await host.wait(()=>chat.evaluate('!!document.querySelector(".sol-chat-permission")'),'permission survives restart');
   await command({type:'settings.set',id:'aiAutoApproveActions',index:0});await host.wait(async()=>!(await settings()).SolAiAutoApproveActions,'revocation persisted');
-  const fixture={chat:true,ready:true,account:'fixture',busy:true,error:null,messages:[],voice:{available:false,open:false},agent:{steps:[],approval:{id:'stale-fixture',label:'Remplir le formulaire',detail:'Nom et adresse fournis pour cette demande'}}};
+  const fixture={chat:true,ready:true,account:'fixture',busy:true,error:null,messages:[],agent:{steps:[],approval:{id:'stale-fixture',label:'Remplir le formulaire',detail:'Nom et adresse fournis pour cette demande'}}};
   for(const theme of ['light','dark']) {
     await command({type:'settings.set',id:'theme',index:theme==='light'?1:2});
     await host.wait(()=>chat.evaluate(`document.documentElement.dataset.theme==='${theme}'`),'theme applied');
@@ -46,6 +44,12 @@ try {
       if(width===380)await writeFile(resolve(host.base,`permissions-${theme}.png`),Buffer.from((await chat.call('Page.captureScreenshot',{format:'png'})).data,'base64'));
     }
   }
+  const sensitive=structuredClone(fixture);sensitive.agent.approval={...sensitive.agent.approval,id:'sensitive-fixture',label:'Cliquer sur « Payer »',detail:'Page de paiement',sensitive:true};
+  await chat.evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(sensitive)}}))`);
+  await host.wait(()=>chat.evaluate('!!document.querySelector(".ai-approval")&&!document.querySelector(".ai-approval-always")'),'sensitive page offers no permanent approval');
+  await writeFile(resolve(host.base,'permissions-sensitive.png'),Buffer.from((await chat.call('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  await chat.evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(fixture)}}))`);
+  await host.wait(()=>chat.evaluate('!!document.querySelector(".ai-approval-always")'),'ordinary approval card');
   await chat.evaluate('document.querySelector(".ai-approval-always").click()');
   await host.wait(()=>chat.evaluate('__commands.some(c=>c.type==="ai.approve.always"&&c.id==="stale-fixture")'),'chat button dispatch');
   await command({type:'chat.ready'});await host.wait(()=>chat.evaluate('!document.querySelector(".ai-approval-always")'),'native state restored');
@@ -54,6 +58,6 @@ try {
   await command({type:'settings.set',id:'aiAutoApproveActions',index:1});await command({type:'tab.activate',id:normal});
   await host.wait(()=>ui.evaluate('!window.__sidebarState.privateMode'),'normal context');
   assert.equal((await settings()).SolAiAutoApproveActions,false,'private context cannot alter permission');
-  await writeFile(resolve(host.base,'permissions-ui.json'),JSON.stringify({voiceClosed:true,microphoneUsed:false,persistence:true,revocation:true,privateIsolation:true,staleCardRejected:true,realChatGptInference:false},null,2));
-  await host.close(ui);console.log('PASS voice opt-in/lazy, settings opt-in, restart, revoke, chat approval at 220/380/520px light/dark, stale card and private isolation; '+host.base);
+  await writeFile(resolve(host.base,'permissions-ui.json'),JSON.stringify({persistence:true,revocation:true,privateIsolation:true,staleCardRejected:true,realChatGptInference:false},null,2));
+  await host.close(ui);console.log('PASS settings opt-in, restart, revoke, chat approval at 220/380/520px light/dark, stale card and private isolation; '+host.base);
 } finally {await host.dispose();await assert.rejects(access(host.profile));}

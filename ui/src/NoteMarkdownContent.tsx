@@ -34,7 +34,7 @@ function TaskCheckbox({ checked, node }: ComponentPropsWithoutRef<'input'> & Ext
   const index = Number(node?.properties['data-task-index']);
   return (
     <Checkbox
-      className="sol-checkbox note-task-checkbox"
+      className="note-task-checkbox"
       checked={!!checked}
       disabled={!change}
       aria-label={t(`Tâche ${index + 1}`, `Task ${index + 1}`)}

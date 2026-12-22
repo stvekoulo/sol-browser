@@ -1,10 +1,11 @@
+import { ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { Card } from '@/components/motion/card';
 import { send } from './bridge';
 import { t } from './i18n';
 import NoteAttachments from './NoteAttachments';
-import NoteAudio, { attachNoteBlob } from './NoteAudio';
+import { attachNoteBlob } from './noteFile';
 import { NoteEditorDetails } from './NoteEditorDetails';
 import { NoteEditorMeta, NoteEditorToolbar, type NoteEditorMode } from './NoteEditorHeader';
 import NoteMarkdown from './NoteMarkdown';
@@ -167,6 +168,7 @@ export default function NoteEditor({
           <Card ref={pickerRef} size="compact" className="sol-surface-card note-reference-picker">
             <input
               type="search"
+              className="sol-field"
               autoFocus
               aria-label={t('Chercher une note à lier', 'Find a note to link')}
               placeholder={t('Rechercher une note…', 'Find a note…')}
@@ -199,6 +201,7 @@ export default function NoteEditor({
           <textarea
             ref={editor}
             className="notes-writing"
+            data-bare-field
             aria-label={t('Contenu', 'Content')}
             placeholder={t(
               'Écrivez votre idée… Markdown, #tags et [[liens entre notes]].',
@@ -223,11 +226,10 @@ export default function NoteEditor({
         )}
 
         <NoteAttachments files={data.attachments ?? []} />
-        <NoteAudio id={note.id} />
 
         {note.url && (
           <Button variant="ghost" size="sm" whileHover={undefined} pressScale={0.98} className="pill-action notes-source-link" title={note.url} onClick={() => send({ type: 'notes.link', url: note.url })}>
-            {t('Ouvrir la source', 'Open source')} ↗
+            {t('Ouvrir la source', 'Open source')} <ArrowUpRight size={13} strokeWidth={2} aria-hidden />
           </Button>
         )}
 

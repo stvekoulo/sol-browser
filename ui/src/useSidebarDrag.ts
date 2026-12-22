@@ -220,7 +220,12 @@ export function useSidebarDrag() {
       const ghost = source.cloneNode(true) as HTMLElement;
       ghost.classList.add('sidebar-drag-ghost');
       ghost.removeAttribute('id');
-      const background =
+      // Le clone ne reçoit pas le verre : il montre l'aspect CSS de l'onglet actif.
+      const glass = 'glassHost' in source.dataset;
+      delete ghost.dataset.glassHost;
+      delete ghost.dataset.glassReady;
+      ghost.querySelector('canvas')?.remove();
+      const background = glass ? 'var(--bg-active-tab)' :
         style.backgroundColor === 'rgba(0, 0, 0, 0)'
           ? getComputedStyle(document.querySelector('.sidebar-card')!).backgroundColor
           : style.backgroundColor;

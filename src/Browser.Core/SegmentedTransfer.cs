@@ -73,9 +73,8 @@ public static partial class SegmentedTransfer
         try { return await RunOnceAsync(http, request, path, progress, ct, accept, connections, parts, saved, options); }
         catch (InvalidDataException) when (saved is not null)
         {
-            // Le fichier a changé sur le serveur depuis la pause : on repart proprement de zéro.
-            DeletePlanFiles(path);
-            try { File.Delete(path); } catch (IOException) { }
+            // Le fichier a changé sur le serveur depuis la pause : on repart de zéro. L'ancien partiel n'est remplacé qu'une
+            // fois la nouvelle réponse acceptée ; si elle échoue aussi, la reprise reste possible.
             return await RunOnceAsync(http, request, path, progress, ct, accept, connections, parts, null, options);
         }
     }
@@ -98,6 +97,7 @@ public static partial class SegmentedTransfer
         CancellationToken ct, Func<string, bool>? accept, Action<int>? connections, int parts, SegmentPlan? plan, TransferOptions options)
     {
         HttpResponseMessage? first = null;
+        var resumed = plan is not null;
         var mediaType = "";
         AnnouncedHash? serverHash = null;
         var hostLimits = options.HostLimits ?? HostConnectionLimits.Default;
@@ -121,6 +121,7 @@ public static partial class SegmentedTransfer
                 if (first.StatusCode != HttpStatusCode.PartialContent || first.Content.Headers.ContentRange?.From != 0 || total < MinSplit)
                 {
                     var single = first; first = null;
+                    DeletePlanFiles(path);
                     return await SingleAsync(http, request, single, path, progress, mediaType, accept, limiter, serverHash, options, ct);
                 }
                 parts = Math.Max(1, (int)Math.Min(parts, total / InitialRangeSize));
@@ -161,17 +162,23 @@ public static partial class SegmentedTransfer
                     for (var i = 1; i <= parts && plan.Next(MinSteal, i, startTicks, 0) is { } segment; i++)
                         initial.Add((i, segment));
                 }
-                var supervisor = SuperviseAsync(plan, path, workerCancels, options, supervisorStop.Token);
-                var workers = initial.Select((item, idx) => RunWorkerAsync(
-                    item.WorkerId, item.Segment,
-                    idx == 0 && item.Segment.Start == 0 && item.Segment.Position == 0 ? Interlocked.Exchange(ref first, null) : null,
-                    http, request, plan, handle, workerCancels, hostLimits, hostKey, limiter, options,
+                var supervisor = SuperviseAsync(plan, path, handle, workerCancels, options, supervisorStop.Token);
+                Task Work(int id, Segment segment, HttpResponseMessage? response) => RunWorkerAsync(
+                    id, segment, response, http, request, plan, handle, workerCancels, hostLimits, hostKey, limiter, options,
                     n => { Interlocked.Add(ref received, n); Report(false); },
                     delta => connections?.Invoke(Interlocked.Add(ref active, delta)),
-                    linked)).ToList();
+                    linked);
+                var workers = initial.Select((item, idx) => Work(item.WorkerId, item.Segment,
+                    idx == 0 && item.Segment.Start == 0 && item.Segment.Position == 0 ? Interlocked.Exchange(ref first, null) : null)).ToList();
                 first?.Dispose(); first = null;
 
-                try { await Task.WhenAll(workers); }
+                try
+                {
+                    await Task.WhenAll(workers);
+                    // Une connexion refusée par le serveur peut rendre sa plage juste après le départ de la dernière.
+                    while (NextLeft() is { } left) { workers.Add(Work(parts + 1, left, null)); await workers[^1]; }
+                    Segment? NextLeft() { lock (plan) return plan.Next(MinSteal, parts + 1, Stopwatch.GetTimestamp(), 0); }
+                }
                 catch
                 {
                     supervisorStop.Cancel();
@@ -179,7 +186,7 @@ public static partial class SegmentedTransfer
                     await supervisor.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                     var cause = workers.Where(w => w.IsFaulted).SelectMany(w => w.Exception!.InnerExceptions)
                         .FirstOrDefault(e => e is not OperationCanceledException);
-                    SaveOrCleanPlanOnStop(plan, path, ct.IsCancellationRequested, cause);
+                    SaveOrCleanPlanOnStop(plan, path, ct.IsCancellationRequested, resumed, cause);
                     ct.ThrowIfCancellationRequested();
                     if (cause is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(cause);
                     throw;
@@ -196,8 +203,10 @@ public static partial class SegmentedTransfer
         finally { first?.Dispose(); }
     }
 
-    private static void SaveOrCleanPlanOnStop(SegmentPlan plan, string path, bool paused, Exception? cause)
+    private static void SaveOrCleanPlanOnStop(SegmentPlan plan, string path, bool paused, bool resumed, Exception? cause)
     {
+        // Fichier distant changé pendant une reprise : l'ancien plan reste tel quel jusqu'à ce que RunAsync ait relancé la copie.
+        if (!paused && resumed && cause is InvalidDataException) return;
         // Conserver le plan en pause ou sur coupure réseau après progression ; effacer si le fichier distant a changé ou 0 octet reçu.
         var keep = paused || (cause is not InvalidDataException && plan.Done > 0);
         if (keep)

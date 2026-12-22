@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Browser.Core;
 
 // L'accord appartient au profil et n'est actif qu'après son enregistrement durable.
@@ -23,8 +25,6 @@ public static class SolAiPermissions
         ".html", ".htm", ".php", ".asp", ".aspx", ".jsp",
     };
 
-    public static bool VoiceAvailable => true;
-
     public static bool TrySet(Settings settings, string path, bool enabled)
     {
         var previous = settings.SolAiAutoApproveActions;
@@ -39,6 +39,29 @@ public static class SolAiPermissions
 
     public static bool RequiresApproval(string tool, Settings settings, string? url) =>
         SolAiAgent.NeedsApproval(tool) && (!settings.SolAiAutoApproveActions || IsSensitiveUrl(url));
+
+    /// <summary>Accord demandé selon l'adresse que l'action touche vraiment, qui n'est pas toujours celle de l'onglet ouvert.</summary>
+    public static bool RequiresApproval(AgentCall call, Settings settings, string? currentUrl, Func<string, string?> urlOfTab) =>
+        TargetUrls(call, currentUrl, urlOfTab).Any(url => RequiresApproval(call.Name, settings, url));
+
+    /// <summary>Pages de connexion et de paiement : l'autorisation permanente n'y vaut pas.</summary>
+    public static bool IsSensitive(AgentCall call, string? currentUrl, Func<string, string?> urlOfTab) =>
+        TargetUrls(call, currentUrl, urlOfTab).Any(IsSensitiveUrl);
+
+    private static IEnumerable<string?> TargetUrls(AgentCall call, string? currentUrl, Func<string, string?> urlOfTab)
+    {
+        if (call.Name == "navigate") return [SolAiAgent.Argument(call.Arguments, "url")];
+        if (SolAiAgent.Argument(call.Arguments, "id") is { Length: > 0 } id) return [urlOfTab(id)];
+        try
+        {
+            using var data = JsonDocument.Parse(call.Arguments);
+            if (data.RootElement.ValueKind == JsonValueKind.Object && data.RootElement.TryGetProperty("ids", out var ids)
+                && ids.ValueKind == JsonValueKind.Array && ids.GetArrayLength() > 0)
+                return ids.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? urlOfTab(e.GetString()!) : null).ToArray();
+        }
+        catch (JsonException) { }
+        return [currentUrl];
+    }
 
     /// <summary>
     /// Détecte par segments d'hôte et de chemin les pages d'authentification, de code à usage unique et de paiement,

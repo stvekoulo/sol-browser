@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronRight, Ellipsis } from 'lucide-react';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { Card } from '@/components/motion/card';
@@ -122,7 +123,7 @@ export default function NotesTags({
                 aria-expanded={!looks[name]?.collapsed}
                 onClick={() => update(name, { collapsed: !looks[name]?.collapsed })}
               >
-                {looks[name]?.collapsed ? '›' : '⌄'}
+                {looks[name]?.collapsed ? <ChevronRight size={14} strokeWidth={1.75} aria-hidden /> : <ChevronDown size={14} strokeWidth={1.75} aria-hidden />}
               </Button>
             )}
             <Button
@@ -139,7 +140,7 @@ export default function NotesTags({
               <small>{count}</small>
             </Button>
             <details className="notes-menu">
-              <summary aria-label={t('Actions du tag', 'Tag actions')}>⋯</summary>
+              <summary aria-label={t('Actions du tag', 'Tag actions')} title={t('Actions du tag', 'Tag actions')}><Ellipsis size={14} strokeWidth={1.75} aria-hidden /></summary>
               <Card size="compact" className="sol-surface-card sol-inline-menu">
                 <Button
                   variant="ghost"

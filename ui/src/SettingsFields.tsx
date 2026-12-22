@@ -29,6 +29,7 @@ export function HomeField({ home }: { home: string }) {
       </label>
       <input
         id="home-input"
+        className="sol-field"
         type="text"
         inputMode="url"
         spellCheck={false}
@@ -141,9 +142,23 @@ export function WallpaperSettings({
           { value: 'daily', label: t('Nouvelle chaque jour', 'New every day') },
         ]}
       />
-      <Button variant="ghost" size="sm" className="pill-action" onClick={() => send({ type: 'settings.set', id: 'wallpaperCustom', index: 1 })}>
-        {t('Choisir ma photo…', 'Choose my photo…')}
-      </Button>
+      <span className="row-actions inline">
+        {!daily && (
+          <Button
+            variant="ghost"
+            size="sm"
+            whileHover={undefined}
+            className="pill-action"
+            aria-expanded={choosing}
+            onClick={() => setChoosing(!choosing)}
+          >
+            {choosing ? t('Masquer les images', 'Hide images') : t('Choisir une image', 'Choose an image')}
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" className="pill-action" onClick={() => send({ type: 'settings.set', id: 'wallpaperCustom', index: 1 })}>
+          {t('Choisir ma photo…', 'Choose my photo…')}
+        </Button>
+      </span>
       {daily ? (
         <p className="row-hint">
           {t('Une photo différente chaque jour, parmi la sélection.', 'A different photo every day, from the selection.')}
@@ -157,16 +172,6 @@ export function WallpaperSettings({
                 ? t(`Photo de ${current.author}.`, `Photo by ${current.author}.`)
                 : t('Image de Sol.', 'Sol’s image.')}
           </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            whileHover={undefined}
-            className="pill-action"
-            aria-expanded={choosing}
-            onClick={() => setChoosing(!choosing)}
-          >
-            {choosing ? t('Masquer les images', 'Hide images') : t('Choisir une image', 'Choose an image')}
-          </Button>
           {choosing && (
             <div className="wallpaper-grid" role="radiogroup" aria-label={t('Images proposées', 'Available images')}>
               <Button

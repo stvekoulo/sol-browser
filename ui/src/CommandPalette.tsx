@@ -1,5 +1,6 @@
 import { ArrowRight, FileText } from 'lucide-react';
 import { CommandPalette as BeuiPalette } from '@/components/motion/command-palette';
+import PanelClose from './PanelClose';
 import { send } from './bridge';
 import { t } from './i18n';
 import type { PaletteItem } from './PopupTypes';
@@ -13,11 +14,9 @@ export default function CommandPalette({
 }) {
   return (
     <>
-      <div className="palette-heading">
+      <div className="popup-header">
         <span className="popup-header-title">{t('Commandes Sol', 'Sol commands')}</span>
-        <button className="pill-action" aria-label={t('Fermer', 'Close')} onClick={() => send({ type: 'popup.close' })}>
-          ×
-        </button>
+        <PanelClose />
       </div>
       <BeuiPalette
         open

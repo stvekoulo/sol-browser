@@ -44,7 +44,7 @@ export default function Popup() {
           current.current?.popup !== 'ai-action' &&
           current.current?.popup !== 'videos' &&
           !document.hasFocus() &&
-          close(),
+          send({ type: 'popup.leave' }),
         150,
       );
     };

@@ -24,8 +24,8 @@ const unchanged=async(before,render)=>{
 };
 const open=async(mode,browser=false)=>{
  await cmd({type:'capture.menu'});capture??=await host.connect('#capture');await wait('!!document.querySelector(".capture-modes")');
- if(await capture.evaluate('document.querySelector(".capture-browser").checked')!==browser)await capture.evaluate('document.querySelector(".capture-browser").click()');
- await wait(`document.querySelector('.capture-browser').checked===${browser}`);
+ if(await capture.evaluate('document.querySelector(".capture-browser [role=checkbox]").ariaChecked==="true"')!==browser)await capture.evaluate('document.querySelector(".capture-browser [role=checkbox]").click()');
+ await wait(`(document.querySelector('.capture-browser [role=checkbox]').ariaChecked==='true')===${browser}`);
  const index={region:0,visible:1,full:2}[mode];
  await capture.evaluate(`document.querySelectorAll('.capture-modes button')[${index}].click()`);
  await wait(`document.querySelectorAll('.capture-modes button')[${index}].getAttribute('aria-pressed')==='true'`);

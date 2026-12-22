@@ -3,12 +3,10 @@ import { EyeTracker } from '@/components/bencho/EyeTracker';
 import { send } from './bridge';
 import { t } from './i18n';
 import { aiError, usagePage } from './solAiMessages';
+import SettingToggle from './SettingToggle';
 import SolSelect from './SolSelect';
-import SolVoiceSettings from './SolVoiceSettings';
-import type { VoiceState } from './solVoiceState';
 
 export type SolAiState = {
-  voice?: VoiceState;
   connected: boolean;
   ready: boolean;
   email: string;
@@ -89,45 +87,32 @@ export default function SolAiAccount({ ai }: { ai: SolAiState }) {
       )}
 
       {!ai.isPrivate && (
-        <button
-          className="setting-row"
-          role="switch"
-          aria-checked={!!ai.autoApproveActions}
-          onClick={() => send({ type: 'settings.set', id: 'aiAutoApproveActions', index: ai.autoApproveActions ? 0 : 1 })}
-        >
-          <span className="setting-text">
-            <span className="row-title">{t('Toujours autoriser les actions de Sol AI', 'Always allow Sol AI actions')}</span>
-            <span className="row-sub">
-              {t(
-                'Sol exécute vos demandes sur tous les sites sans redemander votre accord. Inclut les diagnostics demandés : erreurs console et détails réseau envoyés à ChatGPT, avec masquage des secrets connus. Des données privées peuvent subsister. Ce choix reste dans ce profil et peut être désactivé ici.',
-                'Sol carries out your requests across sites without asking again. Includes requested diagnostics: console errors and network details sent to ChatGPT with known secrets masked. Private data may remain. Saved in this profile; turn it off here.',
-              )}
-            </span>
-          </span>
-          <span className={`switch${ai.autoApproveActions ? ' on' : ''}`} aria-hidden="true" />
-        </button>
+        <SettingToggle
+          setting={{
+            key: 'aiAutoApproveActions',
+            on: !!ai.autoApproveActions,
+            label: t('Toujours autoriser les actions de Sol AI', 'Always allow Sol AI actions'),
+            hint: t(
+            'Sol exécute vos demandes sans redemander votre accord, sauf sur les pages de connexion et de paiement. Inclut les diagnostics demandés : erreurs console et détails réseau envoyés à ChatGPT, avec masquage des secrets connus. Des données privées peuvent subsister. Ce choix reste dans ce profil et peut être désactivé ici.',
+            'Sol carries out your requests without asking again, except on sign-in and payment pages. Includes requested diagnostics: console errors and network details sent to ChatGPT with known secrets masked. Private data may remain. Saved in this profile; turn it off here.',
+          ),
+          }}
+        />
       )}
 
       {ai.ready && (
         <>
-          <SolVoiceSettings state={ai.voice} />
-          <button
-            className="setting-row"
-            role="switch"
-            aria-checked={ai.categories}
-            onClick={() => send({ type: 'settings.set', id: 'aiCategories', index: ai.categories ? 0 : 1 })}
-          >
-            <span className="setting-text">
-              <span className="row-title">{t('Classer mes favoris et mon historique', 'Sort my bookmarks and history')}</span>
-              <span className="row-sub">
-                {t(
-                  'Sol AI range vos sites par catégorie sur la page d’accueil. Une grande bibliothèque est classée par lots sur quelques jours, puis seuls les nouveaux sites sont envoyés. Seuls le domaine et un titre partent chez OpenAI, jamais les adresses complètes.',
-                  'Sol AI sorts your sites into categories on the start page. A large library is sorted in batches over a few days, then only new sites are sent. Only the domain and a title go to OpenAI, never full addresses.',
-                )}
-              </span>
-            </span>
-            <span className={`switch${ai.categories ? ' on' : ''}`} aria-hidden="true" />
-          </button>
+          <SettingToggle
+            setting={{
+              key: 'aiCategories',
+              on: ai.categories,
+              label: t('Classer mes favoris et mon historique', 'Sort my bookmarks and history'),
+              hint: t(
+              'Sol AI range vos sites par catégorie sur la page d’accueil. Une grande bibliothèque est classée par lots sur quelques jours, puis seuls les nouveaux sites sont envoyés. Seuls le domaine et un titre partent chez OpenAI, jamais les adresses complètes.',
+              'Sol AI sorts your sites into categories on the start page. A large library is sorted in batches over a few days, then only new sites are sent. Only the domain and a title go to OpenAI, never full addresses.',
+            ),
+            }}
+          />
 
           {ai.categories && (
             <div className="ai-toolbar">

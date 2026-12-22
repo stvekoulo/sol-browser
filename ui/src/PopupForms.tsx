@@ -24,8 +24,6 @@ export function NameForm({ ask }: { ask: Extract<Content, { popup: 'prompt' }> }
         </label>
         {ask.hint && <p className="row-sub">{ask.hint}</p>}
         <Input
-          className="sol-popup-input"
-          classNames={{ field: 'sol-popup-input-field' }}
           id="name-input"
           type={ask.secret ? 'password' : 'text'}
           autoFocus
@@ -67,8 +65,6 @@ export function ShortcutForm({ ask }: { ask: Extract<Content, { popup: 'shortcut
           {t('Nom (vide : celui du site)', "Name (empty: the site's own)")}
         </label>
         <Input
-          className="sol-popup-input"
-          classNames={{ field: 'sol-popup-input-field' }}
           id="name-input"
           autoFocus
           maxLength={24}
@@ -81,8 +77,6 @@ export function ShortcutForm({ ask }: { ask: Extract<Content, { popup: 'shortcut
           {t('Adresse', 'Address')}
         </label>
         <Input
-          className="sol-popup-input"
-          classNames={{ field: 'sol-popup-input-field' }}
           id="url-input"
           type="text"
           inputMode="url"
@@ -133,7 +127,6 @@ export function ComparePicker({ ask }: { ask: Extract<Content, { popup: 'compare
                 </label>
                 <Checkbox
                   id={`compare-${d.name}`}
-                  className="sol-checkbox"
                   aria-label={d.label}
                   checked={on}
                   disabled={!on && chosen.length >= ask.max}

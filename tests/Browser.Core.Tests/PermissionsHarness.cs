@@ -11,14 +11,14 @@ public sealed partial class BrowserController
     private bool PrivateActive => PrivateContext;
     private sealed class AgentTrace
     {
-        public (string Id, TaskCompletionSource<bool> Answer)? Pending;
+        public (string Id, TaskCompletionSource<bool> Answer, bool Sensitive)? Pending;
     }
     public Settings PermissionSettings => _settings;
     public string? PermissionNotice { get; private set; }
-    public Task<bool> PendingPermission(string id, bool chat = true)
+    public Task<bool> PendingPermission(string id, bool chat = true, bool sensitive = false)
     {
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var trace = new AgentTrace { Pending = (id, answer) };
+        var trace = new AgentTrace { Pending = (id, answer, sensitive) };
         if (chat) _chatTrace = trace; else _aiTrace = trace;
         return answer.Task;
     }

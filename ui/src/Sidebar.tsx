@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { anchorBox, onState, send } from './bridge';
 import { t, useLang } from './i18n';
+import { ChromeGlass } from './chromeGlass';
 import { Icon } from './Icons';
 import { SidebarPinned } from './SidebarPinned';
 import { SidebarTabs } from './SidebarTabs';
@@ -54,7 +55,8 @@ const Sidebar = memo(function Sidebar() {
       </div>
       <div className="sidebar-drag-hint" aria-live="polite" />
 
-      <div className="sidebar-quick-actions" role="group" aria-label={t('Actions rapides', 'Quick actions')}>
+      <div className="sidebar-quick-actions" data-glass-host="" role="group" aria-label={t('Actions rapides', 'Quick actions')}>
+        <ChromeGlass />
         {quickActions.map(action => {
           const isOn =
             action.type === 'split.close' ||

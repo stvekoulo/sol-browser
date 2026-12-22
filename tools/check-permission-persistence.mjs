@@ -22,7 +22,7 @@ async function request(ui,page,popup,kind,allow=true){
   return answered;
 }
 try{
-  let ui=await host.launch(),page=await host.connect(host.origin+'/2'),popup=await host.connect('#popup');
+  let ui=await host.launch(),page=await host.connect(host.origin+'/2'),popup=await host.warmPopup(ui);
   await ready(page);
   assert.equal(await request(ui,page,popup,'audio'),1);
   assert.equal(await request(ui,page,popup,'video'),1);
@@ -32,7 +32,7 @@ try{
   await host.wait(async()=>JSON.stringify(await state(page))==='["prompt","prompt"]','clear native choices before legacy migration');
   await host.close(ui);
   await writeFile(resolve(host.profile,'permissions.json'),JSON.stringify({...saved,[host.origin+' 999']:true}));
-  ui=await host.launch();page=await host.connect(host.origin+'/2');popup=await host.connect('#popup');
+  ui=await host.launch();page=await host.connect(host.origin+'/2');popup=await host.warmPopup(ui);
   await ready(page);
   assert.deepEqual(await state(page),['granted','granted'],'media permissions must be known to websites immediately after restart');
   assert.equal(await request(ui,page,popup,'both'),0,'no repeated permission prompt after restart');

@@ -49,7 +49,6 @@ public sealed partial class BrowserController
         _settings.Language = Languages[index];
         JsonFileStore.Save(AppPaths.Settings, _settings);
         Language.Current = Language.Resolve(_settings.Language, System.Globalization.CultureInfo.CurrentUICulture.Name);
-        OnVoiceLanguageChanged();
         _bridge.BroadcastTheme(); // la langue voyage avec le thème : toutes les vues la reçoivent
         Refresh();
         if (_settingsOpen) _popup.Post(SettingsJson());
@@ -144,7 +143,6 @@ public sealed partial class BrowserController
         _suggesting = false;
         _downloadsOpen = false;
         _settingsOpen = false;
-        _voiceSetupOpen = false;
         _profilesOpen = false;
         _extensionsOpen = false;
         if (cancelPermissions) DismissPermissions();

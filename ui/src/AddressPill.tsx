@@ -1,5 +1,4 @@
-import { useChromeGlass } from './useChromeGlass';
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+import { ChromeGlass } from './chromeGlass';
 import { useEffect,useRef,useState } from 'react';
 import { interfaceScale,displayAddress,isStartPage,formatDomain,send,type Tab } from './bridge';
 import { t } from './i18n';
@@ -7,7 +6,6 @@ import { Icon,ShieldIcon } from './Icons';
 import { useAddressSuggestions } from './useAddressSuggestions';
 // Pilule d'adresse centrale : affiche le domaine centré au repos, et l'URL complète à l'édition.
 export default function AddressPill({ tab, focused, grow, shield }: { tab: Tab | undefined; focused: boolean; grow: number; shield: boolean }) {
-  const glass = useChromeGlass();
   const rawUrl = !tab || (tab.url === 'about:blank' || isStartPage(tab.url)) ? '' : displayAddress(tab.url);
   const domain = formatDomain(rawUrl);
   const local=(()=>{try{const u=new URL(tab?.url??'');return ['http:','https:'].includes(u.protocol)&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)}catch{return false}})();
@@ -23,8 +21,8 @@ export default function AddressPill({ tab, focused, grow, shield }: { tab: Tab |
   const id = tab?.id;
 
   return (
-    <div data-glass-host={glass ? '' : undefined} ref={pillRef} data-tab-id={id} className={`address-pill${focused ? ' focused' : ''}${editing ? ' editing' : ''}`} style={{ flexGrow: grow }}>
-      {glass && <GlassLayer tint={0.74} blur={3.5} pull={false} swell={false} />}
+    <div data-glass-host="" ref={pillRef} data-tab-id={id} className={`address-pill${focused ? ' focused' : ''}${editing ? ' editing' : ''}`} style={{ flexGrow: grow }}>
+      <ChromeGlass />
       <span
         className={`address-lead${shield ? '' : ' unshielded'}`}
         title={shield ? t('Publicités et traqueurs bloqués', 'Ads and trackers blocked') : t('Publicités non bloquées (réglage coupé dans Réglages)', 'Ads are not blocked (turned off in Settings)')}

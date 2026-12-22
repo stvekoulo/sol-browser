@@ -1,8 +1,8 @@
+import { Bold, Code, FileSymlink, Heading, Italic, Link, List, ListTodo, Paperclip, Quote, Table } from 'lucide-react';
 import type { RefObject } from 'react';
 import { Button } from '@/components/motion/button/base';
 import { send } from './bridge';
 import { t } from './i18n';
-import { Icon } from './Icons';
 
 export function insertNote(
   editor: HTMLTextAreaElement | null,
@@ -32,17 +32,17 @@ export default function NoteToolbar({
   reference: () => void;
 }) {
   const tools = [
-    { label: t('Gras · Ctrl+B', 'Bold · Ctrl+B'), text: 'B', before: '**', after: '**' },
-    { label: t('Italique · Ctrl+I', 'Italic · Ctrl+I'), text: 'I', before: '_', after: '_' },
-    { label: t('Titre', 'Heading'), text: 'H', before: '\n## ' },
-    { label: t('Liste', 'List'), text: '☷', before: '\n- ' },
-    { label: t('Liste de tâches', 'Checklist'), text: '☑', before: '\n- [ ] ' },
-    { label: t('Citation', 'Quote'), text: '❝', before: '\n> ' },
-    { label: t('Code', 'Code'), text: '</>', before: '\n```\n', after: '\n```' },
-    { label: t('Lien', 'Link'), text: '↗', before: '[', after: '](https://)' },
+    { label: t('Gras · Ctrl+B', 'Bold · Ctrl+B'), icon: Bold, before: '**', after: '**' },
+    { label: t('Italique · Ctrl+I', 'Italic · Ctrl+I'), icon: Italic, before: '_', after: '_' },
+    { label: t('Titre', 'Heading'), icon: Heading, before: '\n## ' },
+    { label: t('Liste', 'List'), icon: List, before: '\n- ' },
+    { label: t('Liste de tâches', 'Checklist'), icon: ListTodo, before: '\n- [ ] ' },
+    { label: t('Citation', 'Quote'), icon: Quote, before: '\n> ' },
+    { label: t('Code', 'Code'), icon: Code, before: '\n```\n', after: '\n```' },
+    { label: t('Lien', 'Link'), icon: Link, before: '[', after: '](https://)' },
     {
       label: t('Tableau', 'Table'),
-      text: '▦',
+      icon: Table,
       before: t('\n| Colonne | Valeur |\n| --- | --- |\n| ', '\n| Column | Value |\n| --- | --- |\n| '),
       after: ' | |\n',
     },
@@ -61,7 +61,7 @@ export default function NoteToolbar({
           onMouseDown={e => e.preventDefault()}
           onClick={() => insertNote(editor.current, change, tool.before, tool.after, t('texte', 'text'))}
         >
-          {tool.text}
+          <tool.icon size={16} strokeWidth={1.75} aria-hidden />
         </Button>
       ))}
       <Button
@@ -72,7 +72,7 @@ export default function NoteToolbar({
         aria-label={t('Lier une note', 'Link a note')}
         onClick={reference}
       >
-        <Icon d="M6 6l4 4M6 9l-2 2a2 2 0 0 1-3-3l2-2M10 7l2-2a2 2 0 0 1 3 3l-2 2" />
+        <FileSymlink size={16} strokeWidth={1.75} aria-hidden />
       </Button>
       <Button
         variant="ghost"
@@ -82,7 +82,7 @@ export default function NoteToolbar({
         aria-label={t('Joindre un fichier', 'Attach a file')}
         onClick={() => send({ type: 'notes.attach' })}
       >
-        <Icon d="M6 11l5-5a2 2 0 0 0-3-3L3 8a4 4 0 0 0 6 6l5-5" />
+        <Paperclip size={16} strokeWidth={1.75} aria-hidden />
       </Button>
     </div>
   );

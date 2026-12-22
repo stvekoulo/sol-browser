@@ -47,6 +47,8 @@ export const pendingDownload = (d: Download) =>
   !d.canceled && (d.state === 'InProgress' || d.paused || d.canResume);
 
 function discreteStatus(d: Download): string | null {
+  if (d.phase === 'hashMismatch')
+    return `${t('Terminé, mais différent de l’empreinte du serveur — à retélécharger', 'Done, but does not match the server checksum — download again')} · ${size(d.received)}`;
   if (d.state === 'Completed') return `${t('Terminé', 'Done')} · ${size(d.received)}`;
   if (d.canceled) return t('Annulé', 'Canceled');
   if (d.paused) return `${t('En pause', 'Paused')} · ${size(d.received)}${d.total ? ` / ${size(d.total)}` : ''}`;

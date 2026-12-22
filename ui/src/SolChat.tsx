@@ -1,4 +1,4 @@
-import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { History, PanelTop, Plus, X } from 'lucide-react';
 import { PromptInput } from '@/components/agents/prompt-input';
 import { EyeTracker } from '@/components/bencho/EyeTracker';
@@ -11,10 +11,7 @@ import SolChatAttachments, { AttachmentActions, type ChatAttachment } from './So
 import { SolChatHistory, type ChatHistoryState } from './SolChatHistory';
 import { SolChatMessages } from './SolChatMessages';
 import { useChatUpload } from './useChatUpload';
-import type { VoiceState } from './solVoiceState';
 import './chat.css';
-
-const SolVoice = lazy(() => import('./SolVoice'));
 
 type ChatState = {
   chat: true;
@@ -29,7 +26,6 @@ type ChatState = {
   historyError?: string | null;
   agent?: AgentState;
   focus?: string;
-  voice?: VoiceState;
   autoApproveActions?: boolean;
   attachments?: ChatAttachment[];
   attaching?: boolean;
@@ -87,15 +83,6 @@ export default function SolChat() {
       if (archive.chatHistory) { setHistory(archive); return; }
       const next = data as ChatState;
       if (next?.chat) { window.clearInterval(retry); setState(next); }
-      else if (next?.voice) {
-        setState(current =>
-          current.voice?.open === next.voice!.open &&
-          current.voice?.readAloud === next.voice!.readAloud &&
-          current.voice?.error === next.voice!.error
-            ? current
-            : { ...current, voice: next.voice },
-        );
-      }
     });
     send({ type: 'chat.ready' });
     return () => { window.clearInterval(retry); off(); };
@@ -134,38 +121,6 @@ export default function SolChat() {
     });
   };
 
-  const action = state.agent?.steps.slice().reverse().find(step => step.status === 'active')?.label;
-
-  const voiceOnly =
-    state.ready &&
-    state.voice?.open &&
-    state.voice.readAloud &&
-    !state.voice.error &&
-    (!state.error || state.error === 'cancelled') &&
-    !state.agent?.approval;
-
-  if (voiceOnly) {
-    return (
-      <Activity mode={visible ? 'visible' : 'hidden'}>
-        <div className="sol-chat sol-chat-voice-only">
-          <header className="sol-chat-head sol-voice-head">
-            <strong>Sol AI</strong>
-            <span className="sol-chat-plan" />
-            <button className="pill-action" onClick={() => send({ type: 'voice.close' })}>
-              {t('Discussion écrite', 'Written chat')}
-            </button>
-            <button className="pill-action" aria-label={t('Fermer', 'Close')} title={t('Fermer', 'Close')} onClick={() => send({ type: 'chat.toggle' })}>
-              ×
-            </button>
-          </header>
-          <Suspense fallback={null}>
-            <SolVoice state={state.voice!} busy={state.busy} approval={false} action={action} />
-          </Suspense>
-        </div>
-      </Activity>
-    );
-  }
-
   return (
     <Activity mode={visible ? 'visible' : 'hidden'}>
       <div
@@ -192,13 +147,6 @@ export default function SolChat() {
         }}
       >
         <header className="sol-chat-head">
-          {state.voice?.open && (
-            <div className="sol-voice-inline">
-              <Suspense fallback={null}>
-                <SolVoice state={state.voice} busy={state.busy} approval={!!state.agent?.approval} action={action} />
-              </Suspense>
-            </div>
-          )}
           {!!state.messages.length && <EyeTracker className="eyt-inline" size={24} eyeScale={1.5} />}
           <strong>Sol AI</strong>
           <span className="sol-chat-plan" title={state.threadTitle ?? undefined}>{state.ready ? state.threadTitle ?? t('Forfait ChatGPT', 'ChatGPT plan') : ''}</span>
@@ -222,7 +170,6 @@ export default function SolChat() {
           focus={state.focus}
           agent={state.agent}
           error={state.error}
-          voice={state.voice}
           onPickSuggestion={pickSuggestion}
         />
 

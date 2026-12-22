@@ -18,13 +18,11 @@
 }
 .sol-glass-track [role=radio]:is([aria-checked=true],:hover) { color:var(--text); }
 .sol-glass-track [role=radio]:active:not(:disabled) { transform:none; }
-.sol-glass-track [role=radio]:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .sol-glass-track [data-glass-highlight] { background:light-dark(white,#46474c); }
 .sol-glass-track [role=radio] > span:last-child { display:inline-flex; align-items:center; gap:5px; }
 .settings-nav.sol-glass-tabs { padding:0; }
 .settings-nav .sol-glass-track [role=radio] { padding:0 calc(7 * var(--unit)); }
 .theme-row .settings-choice { align-self:stretch; }
-.library-popup .sol-glass-tabs { margin-bottom:8px; }
 .sol-native-tabs .sol-glass-track::before {
   content:""; position:absolute; left:0; top:calc(4 * var(--unit));
   height:calc(28 * var(--unit)); width:var(--tab-width,0px);

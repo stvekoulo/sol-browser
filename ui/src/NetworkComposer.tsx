@@ -136,18 +136,18 @@ export function NetworkComposer({
         </label>
         <label className="net-compose-url">
           URL
-          <input type="url" placeholder="https://…" value={draft.Url} onChange={e => setDraft({ ...draft, Url: e.target.value })} />
+          <input className="sol-field" type="url" placeholder="https://…" value={draft.Url} onChange={e => setDraft({ ...draft, Url: e.target.value })} />
         </label>
       </div>
 
       <div className="net-compose-row">
         <label>
           {t('En-têtes (JSON)', 'Headers (JSON)')}
-          <textarea value={headers} onChange={e => setHeaders(e.target.value)} />
+          <textarea className="sol-field" value={headers} onChange={e => setHeaders(e.target.value)} />
         </label>
         <label>
           {t('Corps', 'Body')}
-          <textarea value={draft.Body} onChange={e => setDraft({ ...draft, Body: e.target.value })} maxLength={20000} />
+          <textarea className="sol-field" value={draft.Body} onChange={e => setDraft({ ...draft, Body: e.target.value })} maxLength={20000} />
         </label>
       </div>
 
@@ -183,11 +183,11 @@ export function NetworkComposer({
           </label>
           <label>
             {t('Statut', 'Status')}
-            <input type="number" min={200} max={599} value={draft.Status} onChange={e => setDraft({ ...draft, Status: Number(e.target.value) })} />
+            <input className="sol-field" type="number" min={200} max={599} value={draft.Status} onChange={e => setDraft({ ...draft, Status: Number(e.target.value) })} />
           </label>
           <label>
             {t('Délai (ms)', 'Delay (ms)')}
-            <input type="number" min={0} max={10000} value={draft.Delay} onChange={e => setDraft({ ...draft, Delay: Number(e.target.value) })} />
+            <input className="sol-field" type="number" min={0} max={10000} value={draft.Delay} onChange={e => setDraft({ ...draft, Delay: Number(e.target.value) })} />
           </label>
         </div>
         <Button variant="ghost" size="sm" whileHover={undefined} className="pill-action" disabled={disabled} onClick={() => run('network.mock')}>

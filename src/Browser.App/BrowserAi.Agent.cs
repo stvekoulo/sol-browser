@@ -12,12 +12,12 @@ public sealed partial class BrowserController
     private sealed class AgentTrace(Action publish)
     {
         public readonly List<AgentStep> Steps = [];
-        public (string Id, TaskCompletionSource<bool> Answer, string Label, string Detail)? Pending;
+        public (string Id, TaskCompletionSource<bool> Answer, string Label, string Detail, bool Sensitive)? Pending;
         public void Publish() => publish();
         public object Json() => new
         {
             steps = Steps.Select(s => new { id = s.Id, kind = s.Kind, label = s.Label, detail = s.Detail, status = s.Status }),
-            approval = Pending is { } p ? new { id = p.Id, label = p.Label, detail = p.Detail } : null,
+            approval = Pending is { } p ? new { id = p.Id, label = p.Label, detail = p.Detail, sensitive = p.Sensitive } : null,
         };
     }
     private string? _agentScript;
@@ -41,7 +41,9 @@ public sealed partial class BrowserController
             var targetUrl = targetId is null ? null : _pages.CoreOf(targetId)?.Source;
             ct.ThrowIfCancellationRequested();
             if (!AiReady || _closingWindow) throw new InvalidOperationException("Sol AI unavailable");
-            if (SolAiPermissions.RequiresApproval(call.Name, _settings) && !await ApproveAsync(trace, call.CallId, label, detail, ct))
+            string? UrlOf(string id) => _pages.CoreOf(id)?.Source ?? _tabs.Tabs.FirstOrDefault(t => t.Id == id)?.Url;
+            if (SolAiPermissions.RequiresApproval(call, _settings, targetUrl, UrlOf)
+                && !await ApproveAsync(trace, call.CallId, label, detail, SolAiPermissions.IsSensitive(call, targetUrl, UrlOf), ct))
             { status = "denied"; output = """{"ok":false,"error":"The user declined this action."}"""; }
             else
             {
@@ -73,15 +75,13 @@ public sealed partial class BrowserController
         return output;
     };
 
-    private async Task<bool> ApproveAsync(AgentTrace trace, string id, string label, string detail, CancellationToken ct)
+    private async Task<bool> ApproveAsync(AgentTrace trace, string id, string label, string detail, bool sensitive, CancellationToken ct)
     {
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        trace.Pending = (id, answer, label, detail); trace.Publish();
-        if (ReferenceEquals(trace, _chatTrace)) SpeakVoiceApproval(label);
+        trace.Pending = (id, answer, label, detail, sensitive); trace.Publish();
         using var registration = ct.Register(() => answer.TrySetResult(false));
         var approved = await answer.Task;
         trace.Pending = null;
-        if (ReferenceEquals(trace, _chatTrace) && _voiceTurn && !ct.IsCancellationRequested) _voice?.BeginResponse();
         return approved;
     }
 

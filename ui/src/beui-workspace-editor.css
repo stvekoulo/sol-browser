@@ -29,13 +29,11 @@
 .note-mode-controls .sol-tabs {
   max-width: 100%;
 }
-.note-title-field {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  height: auto !important;
+.note-title-control .note-title-field {
+  height: auto;
   min-height: 40px;
-  padding: 0;
+  border: 0;
+  background: none;
 }
 .note-title-control .notes-title {
   padding: 6px 0 !important;
@@ -43,9 +41,6 @@
   border: 0;
   outline: none !important;
   min-width: 0;
-}
-.note-title-control .note-title-field:focus-within {
-  box-shadow: 0 2px 0 var(--border-strong) !important;
 }
 .sol-note-actions {
   max-width: 100%;

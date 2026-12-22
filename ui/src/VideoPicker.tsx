@@ -1,6 +1,7 @@
 import {ListVideo, Layers} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/motion/button/base';
+import PanelClose from './PanelClose';
 import {send} from './bridge';
 import {t} from './i18n';
 import AnimatedIcon from './AnimatedIcon';
@@ -32,12 +33,12 @@ export default function VideoPicker({content}:{content:VideoContent}) {
     <header className="video-header">
       <span className="video-heading-icon"><AnimatedIcon name="download" size={22}/></span>
       <div><h2>{output==='video'?t('Télécharger la vidéo','Download video'):t('Télécharger l’audio','Download audio')}</h2><p className="video-page-title" title={content.title}>{content.title}</p></div>
-      <Button variant="ghost" size="icon" className="video-close" aria-label={t('Fermer','Close')} onClick={()=>send({type:'popup.close'})}><AnimatedIcon name="close" size={20}/></Button>
+      <PanelClose/>
     </header>
 
     {!content.protectedMedia&&<div className="video-collection-actions">
-      <Button variant="secondary" size="sm" onClick={()=>send({type:'video.collection',id:content.id,query:'playlist',index:1})}><ListVideo size={16}/>{t('Playlist','Playlist')}</Button>
-      <Button variant="ghost" size="sm" onClick={()=>send({type:'video.collection',id:content.id,query:'page',index:1})}><Layers size={15}/>{t('Vidéos de la page','Videos on this page')}</Button>
+      <Button variant="ghost" size="sm" className="pill-action" onClick={()=>send({type:'video.collection',id:content.id,query:'playlist',index:1})}><ListVideo size={16}/>{t('Playlist','Playlist')}</Button>
+      <Button variant="ghost" size="sm" className="pill-action" onClick={()=>send({type:'video.collection',id:content.id,query:'page',index:1})}><Layers size={15}/>{t('Vidéos de la page','Videos on this page')}</Button>
     </div>}
     {content.protectedMedia?<div className="video-status" role="status">
       <AnimatedIcon name="private" size={24}/><strong>{t('Vidéo protégée','Protected video')}</strong>

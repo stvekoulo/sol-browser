@@ -46,7 +46,6 @@ public sealed partial class BrowserController
                         $"This site offers a progressive web app (PWA).\nLaunch address: {app.StartUrl}"));
                 return true;
             case "design.toggle": _ = ToggleDesignAsync(id); return true;
-            case "reader.listen" or "reader.stop": _ = ReaderSpeechAsync(id, c.Type == "reader.stop"); return true;
             case "bookmark.toggle":
                 if (_tabs.Tabs.FirstOrDefault(t => t.Id == id) is { } mark && IsWeb(mark.Url) && !mark.Url.StartsWith("https://start.sol/", StringComparison.OrdinalIgnoreCase))
                 { if (_db.IsBookmarked(mark.Url)) _db.RemoveBookmark(mark.Url); else _db.AddBookmark(mark.Url, mark.Title); }
@@ -103,7 +102,9 @@ public sealed partial class BrowserController
                 _popup.SetHeight(c.Height!.Value);
                 if (_panelNext is not null) (_panel, _panelNext) = (_panelNext, null); // le panneau demandé est maintenant affiché
                 return true;
-            case "popup.close":
+            // Focus perdu par le panneau précédent : le suivant, pas encore affiché, n'est pas concerné.
+            case "popup.leave" when _popup.IsPending: return true;
+            case "popup.close" or "popup.leave":
                 if (!_suggesting) _libraryClosedAt = DateTime.UtcNow;
                 HidePopup();
                 return true;

@@ -1,5 +1,6 @@
-import SolTabs from './SolTabs';
+import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import SolTabs from './SolTabs';
 import { send } from './bridge';
 import DeleteSavedSite from './DeleteSavedSite';
 import { t } from './i18n';
@@ -35,19 +36,22 @@ export default function LibraryPopup({
             label: <>{t('Historique', 'History')}<span className="popup-seg-count">{content.total}</span></> },
         ]} />
 
-      <input
-        className="library-search"
-        type="search"
-        aria-label={t('Rechercher dans les favoris et l’historique', 'Search bookmarks and history')}
-        placeholder={t('Rechercher un titre ou une adresse…', 'Search a title or address…')}
-        value={libraryQuery}
-        onChange={e => {
-          const query = e.target.value;
-          setLibraryQuery(query);
-          window.clearTimeout(libraryTimer.current);
-          libraryTimer.current = window.setTimeout(() => send({ type: 'library.search', query, index: 0 }), 150);
-        }}
-      />
+      <label className="sol-field">
+        <Search size={15} strokeWidth={1.75} aria-hidden />
+        <input
+          className="library-search"
+          type="search"
+          aria-label={t('Rechercher dans les favoris et l’historique', 'Search bookmarks and history')}
+          placeholder={t('Rechercher un titre ou une adresse…', 'Search a title or address…')}
+          value={libraryQuery}
+          onChange={e => {
+            const query = e.target.value;
+            setLibraryQuery(query);
+            window.clearTimeout(libraryTimer.current);
+            libraryTimer.current = window.setTimeout(() => send({ type: 'library.search', query, index: 0 }), 150);
+          }}
+        />
+      </label>
 
       <div className="popup-list">
         {items.length === 0 ? (

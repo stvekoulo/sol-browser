@@ -10,8 +10,6 @@
 .sol-chat-error { padding: 4px 8px; }
 .sol-chat-connect { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font-size: 13px; }
 .sol-chat-connect p { margin: 0; }
-.sol-chat-input textarea { font: inherit; color: inherit; border: 0; background: transparent; outline: none; resize: none; padding: 0; }
-.sol-chat-input { background: var(--bg-tab-hover); border-color: var(--border-card); }
 
 .sol-chat { min-width: 0; overflow: hidden; }
 .sol-chat-head { flex-wrap: wrap; min-width: 0; }
@@ -24,7 +22,7 @@
 .sol-chat-connect .pill-action { white-space: normal; }
 @media (max-width: 340px) {
   .sol-chat { padding: 8px; }
-  .sol-chat-head:not(.sol-voice-head) .sol-chat-plan { font-size: 0; }
+  .sol-chat-head .sol-chat-plan { font-size: 0; }
 }
 .sol-chat-suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
 .sol-chat-head .eyt-inline { margin-right: 2px; }

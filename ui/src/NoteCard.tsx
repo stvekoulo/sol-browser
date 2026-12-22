@@ -63,7 +63,7 @@ export function NoteCardItem({
     >
       {selecting && (
         <Checkbox
-          className="sol-checkbox note-card-check"
+          className="note-card-check"
           aria-label={t(`Sélectionner ${titleOf(note)}`, `Select ${titleOf(note)}`)}
           checked={selected}
           onCheckedChange={onSelectChange}
@@ -86,11 +86,11 @@ export function NoteCardItem({
           <span>
             <NoteSymbol view={note.kind} />
           </span>
-          {note.pinned && <span title={t('Épinglé', 'Pinned')}>⌖</span>}
+          {note.pinned && <span title={t('Épinglé', 'Pinned')}><Pin size={13} strokeWidth={1.75} aria-hidden /></span>}
           <time>{new Date(note.updated).toLocaleDateString()}</time>
         </div>
         <strong>{titleOf(note)}</strong>
-        <span className="note-card-excerpt">{note.text.replace(/[#*`\[\]]/g, '').slice(0, 280)}</span>
+        <span className="note-card-excerpt">{note.text.replace(/^\s*[-*] \[( |x)\] /gim, (_, done) => (done === ' ' ? '○ ' : '✓ ')).replace(/[#*`\[\]]/g, '').slice(0, 280)}</span>
         <div className="note-card-tags">
           {note.tags.map(tagName => (
             <small key={tagName}>#{tagName}</small>
@@ -124,6 +124,7 @@ export function NoteCardItem({
   return (
     <CornerActions
       corner={18}
+      reach={0}
       actions={[
         {
           id: 'pin',

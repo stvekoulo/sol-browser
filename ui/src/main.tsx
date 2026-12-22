@@ -25,6 +25,7 @@ import './app.css';
 import './sidebar.css';
 import './sidebar-interactions.css';
 import './workspace-chrome.css';
+import './glass.css';
 import './popup.css';
 import './panel.css';
 import './motion.css';
@@ -32,6 +33,9 @@ import './beui-sol.css';
 import './beui-workspace.css';
 import './beui-panels.css';
 import './beui-cards.css';
+import './glass-panels.css';
+import './fields.css';
+import './keyboardFocus';
 
 const SolChat = lazy(() => import('./SolChat'));
 const Welcome = lazy(() => import('./Welcome'));

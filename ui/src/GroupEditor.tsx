@@ -89,6 +89,7 @@ export default function GroupEditor({ group }: { group: Group }) {
 
         <input
           id="name-input"
+          className="sol-field"
           aria-label={t('Nom du groupe', 'Group name')}
           autoFocus
           maxLength={30}
@@ -132,7 +133,7 @@ export default function GroupEditor({ group }: { group: Group }) {
             <span>{t('Autre', 'Other')}</span>
             <input
               type="text"
-              className="hex"
+              className="sol-field"
               aria-label={t('Autre emoji', 'Other emoji')}
               placeholder={t('Coller un emoji (Win + .)', 'Paste an emoji (Win + .)')}
               maxLength={16}
