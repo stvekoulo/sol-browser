@@ -41,7 +41,7 @@
 }
 
 /* Les actions rapides tiennent dans un seul corps de verre. */
-.workspace .sidebar-quick-actions { border:0; border-radius:19px; padding:3px 4px; margin-top:10px; row-gap:2px; }
+.workspace .sidebar-quick-actions { border:0; border-radius:19px; padding:3px 4px; margin-top:10px; }
 .workspace .sidebar-quick-btn { height:32px; background:none; box-shadow:none; }
 .workspace .sidebar-quick-btn:hover { background:var(--bg-tab-hover); }
 .workspace .sidebar-quick-btn.on { background:var(--bg-active-tab); }

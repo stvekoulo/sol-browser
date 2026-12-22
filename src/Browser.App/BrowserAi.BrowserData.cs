@@ -5,7 +5,7 @@ namespace Browser.App;
 // Hors de BrowserAi.BrowserTools.cs : ce fichier-là est aussi compilé par les tests, sans la base _db.
 public sealed partial class BrowserController
 {
-    // Lecture seule : l'historique et les favoris restent sur l'ordinateur jusqu'à ce que l'IA les cite dans sa réponse.
+    // Lecture seule, à la demande de l'utilisateur : seuls les résultats trouvés partent chez OpenAI avec sa question (voir store/privacy-fr.md).
     private string SearchBrowserDataTool(string query, string source)
     {
         if (query.Length > 200 || source is not ("all" or "history" or "bookmarks")) return ToolError("invalid query or source");

@@ -37,6 +37,9 @@ const rest=`(()=>{const u=${probe},errors=[];
   const root=document.querySelector('.popup-body #root'),panel=root?.firstElementChild;
   if(root&&root.scrollWidth>root.clientWidth+1)errors.push('panneau trop large de '+(root.scrollWidth-root.clientWidth)+' px');
   if(panel&&panel.getBoundingClientRect().height<=innerHeight+1&&root.scrollHeight>root.clientHeight+1)errors.push('panneau trop haut de '+(root.scrollHeight-root.clientHeight)+' px');
+  const quick=[...document.querySelectorAll('.sidebar-quick-btn')].filter(u.shown).map(node=>node.getBoundingClientRect());
+  if(new Set(quick.map(box=>Math.round(box.top))).size>1)errors.push('actions rapides sur plusieurs lignes');
+  if(quick.some(box=>box.right>document.querySelector('.sidebar-quick-actions').getBoundingClientRect().right))errors.push('actions rapides hors de leur barre');
   // Deux boutons pleins voisins respirent : au moins 4 px, sauf dans une barre à segments.
   const plain=node=>{const s=u.css(node);return u.alpha(s.backgroundColor)>.05||s.backgroundImage!=='none';};
   for(const node of [...document.querySelectorAll('button,[role=button]')].filter(u.shown)){

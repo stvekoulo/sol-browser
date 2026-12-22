@@ -33,7 +33,7 @@ Après une sauvegarde cloud réussie (manuelle ou automatique) ou une restaurati
 
 ## Assistant facultatif connecté à ChatGPT
 
-La connexion à ChatGPT est facultative. L’authentification et les demandes d’IA utilisent les services OpenAI avec votre propre compte. Les messages, le contexte utile à votre demande et les résultats des outils de l’agent peuvent être transmis à OpenAI (titres et adresses d’onglets, contenu structuré des pages, formulaires ou tableaux, ou titres et domaines pour le classement facultatif de l’accueil).
+La connexion à ChatGPT est facultative. L’authentification et les demandes d’IA utilisent les services OpenAI avec votre propre compte. Les messages, le contexte utile à votre demande et les résultats des outils de l’agent peuvent être transmis à OpenAI (titres et adresses d’onglets, contenu structuré des pages, formulaires ou tableaux, ou titres et domaines pour le classement facultatif de l’accueil). Pour répondre à votre demande, l’assistant peut chercher dans votre historique, vos favoris et vos notes : les titres, adresses, nombres et dates de visite des pages trouvées (40 visites et 40 favoris au plus par recherche), ou le texte des notes trouvées, sont alors transmis à OpenAI avec votre question.
 
 Lorsque vous demandez un diagnostic développeur et l’autorisez, les erreurs console et détails réseau utiles peuvent être transmis à OpenAI (adresses, statuts, en-têtes et extraits de réponse). Sol masque des secrets connus et limite les extraits, sans pouvoir garantir l’absence de toute donnée privée : vérifiez le contexte avant d’autoriser son analyse.
 

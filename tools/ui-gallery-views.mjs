@@ -88,6 +88,7 @@ export const views=[
   page('encart-version','#dock',300,160,[{items:[],update:{version:'1.2.31',percent:100,ready:true}}]),
   page('capture','#capture',640,300,[{event:'capture-open',mode:'visible',device:false}]),
   page('barres','',1180,760,[{event:'sidebar',open:true,width:296},shell]),
+  page('barres-scindees','',1180,760,[{event:'sidebar',open:true,width:220},{...shell,split:{primaryId:'2',secondaryId:'5',ratio:.5,visible:true}}]),
   page('nouvel-onglet','#start',1100,820,[start],null,{host:'start.sol'}),
   page('nouvel-onglet-photo','#start',1100,820,[{...start,wallpaper:true,wallpaperPhoto:true},{event:'start-wallpaper',url:photo,tint:'#7c9d96',author:'Auteur'}],null,{host:'start.sol'}),
   page('notes','#notes',1180,760,[notesData()],null,{host:'start.sol'}),
