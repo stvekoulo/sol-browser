@@ -11,11 +11,11 @@ function subscribe(listener: () => void) {
     started = true;
     // Leave the first two frames to the shell and its native layout handshake.
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const finish = (warmed: boolean) => {
-        ready = warmed; // sinon la coque garde son aspect CSS
+      const finish = (built: boolean) => {
+        ready = built; // sinon la coque garde son aspect CSS
         listeners.forEach(notify => notify());
       };
-      import('./warmGlass').then(m => m.warmGlass(finish)).catch(() => finish(false));
+      import('./components/liquid-glass/engine').then(m => m.prepareGlassEngine()).then(finish, () => finish(false));
     }));
   }
   return () => { listeners.delete(listener); };

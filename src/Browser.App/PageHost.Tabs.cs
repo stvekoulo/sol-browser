@@ -36,6 +36,7 @@ public sealed partial class PageHost
         if (!_views.Remove(id, out var view)) return;
         _loading.Remove(id);
         _blurScriptIds.Remove(id);
+        _birthScripts.Remove(id);
         _navigation.Remove(id);
         _target.Remove(id); _errorUrl.Remove(id); _showingError.Remove(id); _downloading.Remove(id);
         container.Children.Remove(view);

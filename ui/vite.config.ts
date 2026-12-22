@@ -23,8 +23,12 @@ function stripLegacyKatexFonts(): Plugin {
   };
 }
 
+const page = (name: string) => fileURLToPath(new URL(`./${name}.html`, import.meta.url));
+
 export default defineConfig({
   base: './',
+  // opening.html : la scène du premier lancement, une petite page à part qui s'affiche avant toute l'interface.
+  build: { rollupOptions: { input: { index: page('index'), opening: page('opening') } } },
   plugins: [react(), tailwindcss(), stripLegacyKatexFonts()],
   resolve: {
     alias: {

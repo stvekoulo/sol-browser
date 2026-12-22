@@ -8,9 +8,12 @@ public static class AdBlock
 {
     private static readonly StartupTask<CoreWebView2Environment> Engine = new(CreateEnvironmentAsync);
     public static Task<CoreWebView2Environment> EnvironmentAsync() => Engine.GetAsync();
-    private static async Task<CoreWebView2Environment> CreateEnvironmentAsync() =>
-        await CoreWebView2Environment.CreateWithOptionsAsync(null, Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER"),
+    private static async Task<CoreWebView2Environment> CreateEnvironmentAsync()
+    {
+        await Task.Run(() => PageZoom.SeedEngine(App.StartupSettings.PageZoom)); // avant le moteur : il lit ses profils en démarrant
+        return await CoreWebView2Environment.CreateWithOptionsAsync(null, Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER"),
             new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true });
+    }
     public static async Task RemoveBundledAsync(CoreWebView2Profile profile)
     {
         if (!File.Exists(Path.Combine(AppPaths.DataDir, "ublock-path.txt"))) return;

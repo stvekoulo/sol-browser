@@ -26,7 +26,7 @@ export async function sidebarHost(executable,{serve=null,downloads=false,capture
     Titles: ['Épinglé A', 'Épinglé B', 'Projet Alpha', 'Documentation', 'Groupe Beta', 'Recherche', ...Array.from({length:6}, (_,i)=>`Onglet ${i+1}`)],
     Icons: Array(12).fill(icon), PinnedCount:2, ActiveIndex:2,
     Groups:[{Name:'Travail',Color:'#8fa8e8',Icon:'',Collapsed:false},{Name:'Lecture',Color:'#e3cf7a',Icon:'📖',Collapsed:false}], GroupOf:[null,null,0,0,1,1]}));
-  const env = {...process.env, NAVIGATEUR_DATA_DIR:base, NAVIGATEUR_DEBUG:'1', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}${performance?'':' --disable-background-timer-throttling --disable-backgrounding-occluded-windows'}`};
+  const env = {...process.env, NAVIGATEUR_DATA_DIR:base, NAVIGATEUR_DEBUG:'1', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}${visible?'':' --mute-audio'}${performance?'':' --disable-background-timer-throttling --disable-backgrounding-occluded-windows'}`};
   if(saverTest)env.NAVIGATEUR_SAVER_TEST='1';
   if(media)env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS+=' --use-fake-device-for-media-stream';
   if(downloads){env.NAVIGATEUR_TEST_DOWNLOAD_DIR=resolve(base,'downloads');await mkdir(env.NAVIGATEUR_TEST_DOWNLOAD_DIR,{recursive:true});}
@@ -47,7 +47,7 @@ export async function sidebarHost(executable,{serve=null,downloads=false,capture
     const ws = new WebSocket(target.webSocketDebuggerUrl); await once(ws,'open'); connections.push(ws);
     let seq=0; const pending=new Map(),listeners=new Map();
     ws.addEventListener('message', e=> { const m=JSON.parse(e.data); const p=pending.get(m.id); if(p) {pending.delete(m.id);clearTimeout(p.timer);if(m.error)p.reject(new Error(m.error.message));else p.resolve(m.result);} else if(m.method)for(const listener of listeners.get(m.method)??[])listener(m.params); });
-    const call = (method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{pending.delete(id);reject(new Error(`CDP timeout ${method}`));},commandTimeout);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});
+    const call = (method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{pending.delete(id);reject(new Error(`CDP timeout ${method} ${String(params.expression??'').slice(0,90)}`));},commandTimeout);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});
     const evaluate = async expression=> {const result=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(result.exceptionDetails)throw new Error(JSON.stringify(result.exceptionDetails));return result.result.value;};
     const on=(method,listener)=>{const set=listeners.get(method)??new Set();set.add(listener);listeners.set(method,set);return()=>set.delete(listener)};
     await wait(()=>evaluate('typeof document==="undefined"||!!document.body').catch(()=>false),`body ${hash}`,5000);

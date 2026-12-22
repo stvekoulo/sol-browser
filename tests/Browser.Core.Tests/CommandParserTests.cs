@@ -21,6 +21,10 @@ public class CommandParserTests
     public void Page_zoom_rejects_values_outside_the_supported_steps(string json) => Assert.Null(CommandParser.Parse(json));
 
     [Fact]
+    public void First_launch_screen_can_say_its_image_is_ready() =>
+        Assert.Equal(new Command("welcome.opening"), CommandParser.Parse("""{"type":"welcome.opening"}"""));
+
+    [Fact]
     public void Sidebar_completion_requires_an_integer_step()
     {
         Assert.Equal(new Command("sidebar.motion.done", Index: 3), CommandParser.Parse("""{"type":"sidebar.motion.done","index":3}"""));

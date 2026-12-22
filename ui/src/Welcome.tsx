@@ -3,7 +3,6 @@ import { fontLabels, onMessage, send } from './bridge';
 import { t, useLang } from './i18n';
 import { Icon } from './Icons';
 import { WelcomeIdentity } from './WelcomeIdentity';
-import logoCover from './assets/logo-welcome.jpg';
 import { WelcomeCloud } from './WelcomeCloud';
 import type { CloudState } from './cloudErrors';
 import { Button } from '@/components/motion/button/base';
@@ -12,11 +11,13 @@ import { Switch } from '@/components/motion/switch';
 import { Card } from '@/components/motion/card';
 import SolTabs from './SolTabs';
 import { WelcomeFonts } from './WelcomeFonts';
+import { WindowControls, useWindowDrag } from './WindowControls';
+import { OpeningWash, WelcomeOpening } from './opening/WelcomeOpening';
 import './welcome.css';
 
 type Browser = { id: string; name: string; profiles: { folder: string; name: string }[] };
 type Setup = {
-  first: boolean; name: string; theme: number; font: number; language: number; engine: number; engines: string[];
+  first: boolean; opening?: boolean; name: string; theme: number; font: number; language: number; engine: number; engines: string[];
    pip: boolean; browsers: Browser[]; cloud: CloudState | null;
 };
 type Imported = Record<string, { bookmarks: number; history: number; passwords: number; locked: number; error?: string } | 'running'>;
@@ -28,9 +29,11 @@ const key = (browser: string, folder: string) => `${browser}|${folder}`;
 // commandes ordinaires des réglages ; rien n'attend la dernière étape. Rouvert plus tard, il va droit à l'import.
 export default function Welcome() {
   useLang();
+  const drag = useWindowDrag();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [step, setStep] = useState(0);
   const [intro, setIntro] = useState(true);
+  const [held, setHeld] = useState(true); // la fenêtre est encore cachée sous la scène du bureau
   const [imported, setImported] = useState<Imported>({});
   const [name, setName] = useState('');
   const [csv, setCsv] = useState<number | null>(null);
@@ -40,11 +43,13 @@ export default function Welcome() {
     const off = onMessage(data => {
       const message = data as { welcome?: string; id?: string; folder?: string; bookmarks?: number; history?: number; passwords?: number; locked?: number; error?: string };
       if (message.welcome === 'reset') send({ type: 'welcome.ready' });
+      if (message.welcome === 'open') setHeld(false);
       if (message.welcome === 'cloud') setSetup(current => current && { ...current, cloud: (data as { cloud: CloudState }).cloud });
       if (message.welcome === 'csv') { setCsv(message.passwords ?? 0); setCsvError(message.error ?? null); }
       if (message.welcome === 'state') {
         const next = data as unknown as Setup;
         setSetup(next);
+        setHeld(next.opening === true);
         setName(next.name);
         setImported({});
         setStep(next.first ? 0 : 1); // déjà accueilli : on vient pour l'import
@@ -56,7 +61,7 @@ export default function Welcome() {
     return off;
   }, []);
 
-  if (!setup) return <main className="welcome" data-surface-theme="light" />;
+  if (!setup) return null; // rien à montrer : la vue reste cachée jusqu'aux premières données
 
   const set = (id: string, index: number, patch: Partial<Setup>) => {
     setSetup({ ...setup, ...patch });
@@ -151,17 +156,14 @@ export default function Welcome() {
   // Étape du compte sans compte : le bouton principal propose de passer, l'action vit dans le formulaire.
   const skipCloud = setup.first && !!setup.cloud && step === 1 && !setup.cloud.email;
 
-  // Première ouverture : un écran d'ouverture plein cadre, comme celui d'Arc, avant les étapes.
-  if (setup.first && intro) return (
-    <main className="welcome-intro">
-      <img src={logoCover} alt="" draggable={false} />
-      <h1>{t('Le web,\nà votre rythme.', 'The web,\nat your pace.')}</h1>
-      <Button variant="ghost" size="sm" pressScale={0.94} className="welcome-intro-go" autoFocus aria-label={t('Commencer la configuration', 'Start setup')} onClick={() => setIntro(false)}><Icon d="M3 8h10M9 4l4 4-4 4" size={16} /></Button>
-    </main>
-  );
+  // Première ouverture : le logo, la phrase et la flèche sur le dégradé vivant, qui se replie ensuite dans le panneau gauche.
+  const opening = setup.first && intro;
 
   return (
-    <main className="welcome" data-surface-theme="light">
+    <main className={`welcome${opening ? ' is-opening' : ''}`} data-surface-theme="light">
+      <OpeningWash />
+      {setup.first && <div className="welcome-window" {...drag}><WindowControls maximized={window.outerWidth >= screen.availWidth} /></div>}
+      {opening ? <WelcomeOpening held={held} onStart={() => setIntro(false)} /> : <>
       <section role="region" className="welcome-card" aria-label={t('Accueil de Sol', 'Sol welcome')}>
         {/* La clé rejoue l'apparition du contenu à chaque étape. */}
         <div className="welcome-step-count">{t('Configuration', 'Setup')}<span>{setup.first ? `0${step + 1} / 0${steps.length}` : t('Importation', 'Import')}</span></div>
@@ -181,6 +183,7 @@ export default function Welcome() {
         </footer>
       </section>
       <WelcomeIdentity step={step} first={setup.first} cloud={!!setup.cloud} name={name.trim()} theme={setup.theme} engine={setup.engines[setup.engine] ?? ''} />
+      </>}
     </main>
   );
 }

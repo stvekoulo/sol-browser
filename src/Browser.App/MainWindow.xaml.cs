@@ -27,6 +27,7 @@ public sealed partial class MainWindow : Window
 
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var singleWindow = TaskbarSingleWindow.Initialize(_hwnd);
+        if (_playOpening) PrepareOpening();
         _wndProc = WndProc;
         Win32Interop.SetWindowSubclass(_hwnd, _wndProc, 1, 0);
         Activated += (_, e) =>
@@ -44,6 +45,7 @@ public sealed partial class MainWindow : Window
         {
             SetShortcuts(false);
             singleWindow.Dispose();
+            _scene?.Dispose();
             _dividerTimer?.Stop();
             _swipeIdle?.Stop();
         };
@@ -112,7 +114,12 @@ public sealed partial class MainWindow : Window
         WirePanelGrip(panel, settings);
         var welcomeBridge = new UiBridge(Welcome, "index.html#welcome");
         bridge.AttachPopup(welcomeBridge);
-        var welcome = new WelcomeHost(Welcome, welcomeBridge, () => welcomeBridge.InitAsync(uiFolder, c => _controller!.Execute(c)));
+        var welcome = _welcome = new WelcomeHost(Welcome, welcomeBridge, () => welcomeBridge.InitAsync(uiFolder, c =>
+        {
+            if (c.Type == "welcome.opening") { _welcomeDrawn.TrySetResult(); return; }
+            _controller!.Execute(c);
+            if (c.Type == "welcome.done") LeaveOpeningPlace();
+        }));
         var chatBridge = new UiBridge(Chat, "index.html#chat");
         bridge.AttachPopup(chatBridge);
         var chat = _chat = new ChatHost(ContentArea, ChatColumn, Chat, ChatGrip, chatBridge, () => chatBridge.InitAsync(uiFolder, c => _controller!.Execute(c)), settings);
@@ -142,6 +149,7 @@ public sealed partial class MainWindow : Window
 
         DebugLog.Write("startup.wired");
         dock.Hide();
+        if (_playOpening) welcome.Opening = await _sceneRaised.Task && !_openingPlayed; // la goutte d'abord, l'interface ensuite
         await bridge.InitAsync(uiFolder, _controller.Execute);
         DebugLog.Write("startup.bridge.ready");
     }

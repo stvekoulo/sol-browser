@@ -8,11 +8,14 @@ public sealed partial class MainWindow
     private bool _chromePainted, _layoutReady, _revealed;
     private async Task StartInterfaceAsync()
     {
+        if (_playOpening) _ = PlayOpeningAsync();
         try { await InitAsync(); }
         catch(Exception error)
         {
             DebugLog.Write($"startup.failed {error}");
             StartupText.Text="Sol n’a pas pu ouvrir son interface. Fermez cette fenêtre et relancez le navigateur.";
+            _interfaceShown.TrySetResult();
+            _welcomeDrawn.TrySetResult();
         }
     }
     private void WirePresentation(UiBridge bridge, PageHost pages)
@@ -39,6 +42,7 @@ public sealed partial class MainWindow
         if(_revealed||!_chromePainted||!_layoutReady)return;
         _revealed=true;
         StartupShield.Visibility=Visibility.Collapsed;
+        _interfaceShown.TrySetResult();
         DebugLog.Write("startup.ready coordinated");
     }
 }

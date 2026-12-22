@@ -65,7 +65,7 @@ public static class PageZoom
         };
         const own = async id => (await chrome.storage.session.get('t' + id))['t' + id];
         const isDocument = url => /\.pdf$/i.test(url.split(/[?#]/)[0]) || plain.includes(url);
-        async function apply(tab, navigated) {
+        async function apply(tab) {
           try {
             const url = tab.url || tab.pendingUrl || '';
             const mine = await own(tab.id);
@@ -74,7 +74,7 @@ public static class PageZoom
             if (mine != null) zoom = mine;
             else if (!url) return;
             else if (url.startsWith(START) || url.startsWith('chrome-extension://')) zoom = 1;
-            else if (isDocument(url)) { if (!navigated) return; zoom = 1; }
+            else if (isDocument(url)) return; // le lecteur règle son zoom lui-même : y toucher pendant son ouverture le fausserait
             else zoom = fallback;
             const zoomSettings = await chrome.tabs.getZoomSettings(tab.id);
             if (zoomSettings.scope !== 'per-tab') await chrome.tabs.setZoomSettings(tab.id, { mode: 'automatic', scope: 'per-tab' });
@@ -84,12 +84,12 @@ public static class PageZoom
         // Do not let a delayed navigation or refresh overwrite a more recent slider value.
         let queue = Promise.resolve();
         const enqueue = job => { queue = queue.then(job).catch(() => {}); };
-        const refresh = async navigated => {
+        const refresh = async () => {
           await settings();
-          await Promise.all((await chrome.tabs.query({})).map(tab => apply(tab, navigated)));
+          await Promise.all((await chrome.tabs.query({})).map(apply));
         };
-        const navigate = tab => enqueue(async () => { await settings(); await apply(tab, true); });
-        chrome.runtime.onInstalled.addListener(() => enqueue(() => refresh(true)));
+        const navigate = tab => enqueue(async () => { await settings(); await apply(tab); });
+        chrome.runtime.onInstalled.addListener(() => enqueue(refresh));
         chrome.tabs.onCreated.addListener(navigate);
         chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.url || change.status === 'loading') navigate(tab); });
         chrome.tabs.onRemoved.addListener(id => enqueue(() => chrome.storage.session.remove('t' + id)));
@@ -97,11 +97,11 @@ public static class PageZoom
           if (!sender.tab) return;
           enqueue(async () => {
             if (!await verify(message?.secret)) return;
-            if (message.zoom === 'refresh') { await refresh(false); return; }
+            if (message.zoom === 'refresh') { await refresh(); return; }
             const key = 't' + sender.tab.id;
             if (typeof message.zoom === 'number' && message.zoom >= 0.25 && message.zoom <= 5) await chrome.storage.session.set({ [key]: message.zoom });
             else await chrome.storage.session.remove(key);
-            await apply(sender.tab, false);
+            await apply(sender.tab);
           });
         });
         """;
@@ -116,17 +116,67 @@ public static class PageZoom
         WriteSettings();
     }
 
-    /// <summary>Adresse d'un document (PDF) : affichée à 100 %, le zoom y est celui du lecteur.</summary>
-    public static bool KeepPlain(string url)
+    /// <summary>Adresse d'un document (PDF) : le zoom y est celui du lecteur, Sol n'y touche pas.</summary>
+    public static void KeepPlain(string url)
     {
-        bool added;
         lock (Sync)
         {
             if (s_plain.Count > 200) s_plain.Clear();
-            added = s_plain.Add(url);
+            if (!s_plain.Add(url)) return;
         }
-        if (added) WriteSettings();
-        return added;
+        WriteSettings();
+    }
+
+    /// <summary>Donne au moteur le zoom de départ de ses pages, avant qu'il ne charge ses profils.</summary>
+    public static void SeedEngine(double zoom)
+    {
+        if (Seed(engine => EngineZoom.SeedProfiles(engine, zoom))) s_born = zoom;
+    }
+
+    /// <summary>Même zoom de départ pour un profil créé depuis (session, navigation privée).</summary>
+    public static void SeedProfile(string name) => Seed(engine => EngineZoom.SeedProfile(Path.Combine(engine, "WV2Profile_" + name.ToLowerInvariant()), s_born));
+
+    private static bool Seed(Action<string> write)
+    {
+        try { write(Path.Combine(Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER") ?? AppPaths.WebData, "EBWebView")); return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { DebugLog.Write("zoom : profil du moteur non préparé : " + e.Message); return false; }
+    }
+
+    // À chaque navigation, le moteur remet une vue à son zoom de départ, puis le bon est posé. Quand les deux diffèrent
+    // (réglage changé depuis le lancement ; page de Sol, d'extension ou lecteur de PDF, à 100 %), la page est mise à sa
+    // taille dès sa naissance ; la règle cesse de s'appliquer dans l'image même où le moteur prend le relais.
+    private const string Birth = """
+        (() => {
+          if (top !== self) return;
+          const extension = location.protocol === 'chrome-extension:', plain = extension || location.origin === 'https://start.sol'
+            || document.contentType === 'application/pdf' || /\.pdf$/i.test(location.pathname);
+          const ratio = (plain ? 1 : __ZOOM__) / __BORN__, at = __BORN__ * __SCALE__;
+          if (Math.abs(ratio - 1) < .001) return;
+          // Une requête et non devicePixelRatio : à cet instant, le moteur n'annonce pas encore son zoom de départ.
+          const query = `(min-resolution: ${at - .01}dppx) and (max-resolution: ${at + .01}dppx)`, sheet = new CSSStyleSheet();
+          sheet.replaceSync(`@media ${query} { :root { zoom: ${ratio} } }`);
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          const born = matchMedia(query);
+          born.addEventListener('change', () => { if (!born.matches) document.adoptedStyleSheets = document.adoptedStyleSheets.filter(other => other !== sheet); });
+          // Le moteur interdit à une extension d'en régler une autre : la page d'extension pose elle-même son zoom.
+          if (!extension || !globalThis.chrome?.tabs?.getCurrent) return;
+          const quiet = next => value => { void chrome.runtime.lastError; next?.(value); };
+          chrome.tabs.getCurrent(quiet(tab => tab && chrome.tabs.setZoomSettings(tab.id, { mode: 'automatic', scope: 'per-tab' },
+            quiet(() => chrome.tabs.setZoom(tab.id, 1, quiet())))));
+        })();
+        """;
+
+    private static double s_born = 1;
+
+    /// <summary>Script à poser avant ceux de la page ; null quand toutes naissent à la bonne taille. <paramref name="scale"/> : l'échelle de l'écran.</summary>
+    public static string? BirthScript(double scale)
+    {
+        double zoom;
+        lock (Sync) zoom = s_zoom;
+        if (s_born == 1 && zoom == 1) return null;
+        string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Birth.Replace("__ZOOM__", Number(zoom)).Replace("__BORN__", Number(s_born)).Replace("__SCALE__", Number(scale));
     }
 
     private static void WriteSettings()

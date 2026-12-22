@@ -99,7 +99,7 @@ public sealed class ExtensionPopupHost(Window owner, Action<string>? onShortcut 
             core.Settings.IsWebMessageEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
             // Avant le code de l'extension : sa fenêtre voit les onglets comme dans Chrome (voir ExtensionShim).
-            await core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionShim.Script + "\n" + ExtensionAction.QueryScript(marker));
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionShim.Script + "\n" + ExtensionAction.QueryScript(marker) + "\n" + PageZoom.BirthScript(Scale));
             if (run != _run) return;
             core.NewWindowRequested += (_, e) => { e.Handled = true; Hide(); TabRequested?.Invoke(e.Uri); };
             core.WindowCloseRequested += (_, _) => Hide(); // l'extension ferme sa fenêtre elle-même, une fois son action faite

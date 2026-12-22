@@ -1691,7 +1691,8 @@ void main() {
 }
 `
 
-function createEngine(): GlassEngine | null {
+/** Hands the GPU the program that draws the glass. Building it takes seconds when nothing is cached: only a question about its result waits for it. */
+function startProgram() {
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) return null
@@ -1709,6 +1710,12 @@ function createEngine(): GlassEngine | null {
   gl.attachShader(program, vs)
   gl.attachShader(program, fs)
   gl.linkProgram(program)
+  return { glCanvas, gl, compile, vs, fs, program }
+}
+
+function createEngine(started = startProgram()): GlassEngine | null {
+  if (!started) return null
+  const { glCanvas, gl, compile, vs, fs, program } = started
   // A shader's own status is asked for only when linking fails: every such question waits for
   // the GPU, and a program that linked has answered it.
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -3514,7 +3521,7 @@ function createEngine(): GlassEngine | null {
     }
     pulls.clear()
     startCoast()
-    engine = undefined
+    void prepareGlassEngine()
   })
 
   return {
@@ -3582,4 +3589,24 @@ export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
   if (engine === undefined) engine = createEngine()
   return engine
+}
+
+/**
+ * Builds the engine without ever freezing the page: the GPU works on its side, and its result is
+ * only asked for once it is there. Until then every surface keeps its CSS look. `false` = no glass.
+ */
+export async function prepareGlassEngine(): Promise<boolean> {
+  if (engine) return true
+  engine = null
+  const started = startProgram()
+  // Without parallel compilation there is no way to know that the program is ready but to wait on it.
+  const parallel = started?.gl.getExtension('KHR_parallel_shader_compile')
+  if (!started || !parallel) return false
+  started.gl.flush()
+  while (!started.gl.getProgramParameter(started.program, parallel.COMPLETION_STATUS_KHR)) {
+    if (started.gl.isContextLost()) return false
+    await new Promise((resolve) => setTimeout(resolve, 60))
+  }
+  engine = createEngine(started)
+  return engine !== null
 }

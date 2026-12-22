@@ -18,6 +18,7 @@ public sealed partial class BrowserController
         {
             welcome = "state",
             first = !_settings.Onboarded,
+            opening = _welcome.Opening,
             cloud = AppPaths.Private ? null : CloudJson(),
             name = _settings.ProfileName,
             theme = Math.Max(0, Array.IndexOf(Themes, _settings.Theme)),

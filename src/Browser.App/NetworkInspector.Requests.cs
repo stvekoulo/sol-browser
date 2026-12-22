@@ -141,6 +141,9 @@ public sealed class WelcomeHost(Microsoft.UI.Xaml.Controls.WebView2 view, UiBrid
     private bool _ready;
     private readonly UiViewRest _rest = new(view, () => view.Visibility == Microsoft.UI.Xaml.Visibility.Visible, "welcome");
 
+    /// <summary>La scène du premier lancement couvre encore la fenêtre : l'accueil attend qu'elle s'ouvre pour s'animer.</summary>
+    public bool Opening { get; set; }
+
     public bool IsOpen => view.Visibility == Microsoft.UI.Xaml.Visibility.Visible;
 
     public async Task ShowAsync()

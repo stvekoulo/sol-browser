@@ -28,10 +28,6 @@ try {
             Save-ResizedImage $image (Join-Path $uiAssets "start-background${suffix}-thumb.jpg") 256 144 $jpeg $quality
         } finally { $image.Dispose() }
     }
-    $cover = [Drawing.Image]::FromFile((Join-Path $root 'brand\logo-original.png'))
-    try {
-        Save-ResizedImage $cover (Join-Path $uiAssets 'logo-welcome.jpg') 256 256 $jpeg $quality
-    } finally { $cover.Dispose() }
 } finally { $quality.Dispose() }
 function Save-Icon($Source, $Path, [switch]$ExportBadge) {
     $entries = @()

@@ -42,7 +42,7 @@ public sealed partial class PageHost
                 var returning = _hiddenSince.Remove(id);
                 _discardProtected.Remove(id);
                 Wake(id, core);
-                if (returning) { _ = CheckReturnedTabAsync(id, core); _ = PageZoom.RefreshAsync(core); } // le zoom a pu changer pendant sa veille
+                if (returning) { _ = CheckReturnedTabAsync(id, core); _ = PageZoom.RefreshAsync(core); _ = SetBirthZoomAsync(id, core); } // le zoom a pu changer pendant sa veille
             }
         }
         catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException) { /* vue fermée entre-temps */ }
@@ -179,6 +179,7 @@ public sealed partial class PageHost
         settings.PageZoom = zoom;
         PageZoom.Set(zoom);
         RuntimeChanged?.Invoke();
+        foreach (var (id, view) in _views) if (view.CoreWebView2 is { IsSuspended: false } core) _ = SetBirthZoomAsync(id, core);
         _ = RelayZoomAsync(++_zoomGeneration);
     }
 

@@ -79,7 +79,7 @@ public static class CommandParser
         ["network.toggle"] = [], ["network.ready"] = [], ["network.clear"] = [], ["network.detail"] = ["id"],
         ["network.replay"] = ["id", "input"], ["network.cancel"] = ["id"], ["network.mock"] = ["id", "input"], ["network.unmock"] = ["id"],
         ["network.pause"] = ["id", "index"], ["network.preserve"] = ["id", "index"], ["network.export"] = ["id"], ["devtools.open"] = [],
-        ["welcome.ready"] = [], ["welcome.open"] = [], ["welcome.done"] = [], ["welcome.name"] = ["title"],
+        ["welcome.ready"] = [], ["welcome.opening"] = [], ["welcome.open"] = [], ["welcome.done"] = [], ["welcome.name"] = ["title"],
         ["import.run"] = ["id", "query"], ["import.csv"] = [], ["update.restart"] = [], ["update.later"] = [], ["update.check"] = [],
         ["extensions.open"] = [], ["extensions.menu"] = ["x", "y"], ["extension.folder"] = [], ["extension.toggle"] = ["id"], ["extension.remove"] = ["id"], ["extension.show"] = ["id"],
         ["extension.store"] = [], ["extension.addons"] = [], ["extension.devmode"] = [], ["extension.inspect"] = ["id"], ["extension.install"] = ["title"], ["extension.options"] = ["id"], ["extension.reload"] = ["id"],

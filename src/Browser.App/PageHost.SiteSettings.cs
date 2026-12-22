@@ -86,6 +86,7 @@ public sealed partial class PageHost
         // quelle que soit leur politique de sécurité. Affichées, elles sont fines et n'apparaissent qu'au défilement.
         await core.CallDevToolsProtocolMethodAsync("Emulation.setScrollbarsHidden", settings.HideScrollbars ? """{"hidden":true}""" : """{"hidden":false}""");
 
+        await SetBirthZoomAsync(id, core);
         var installed = _blurScriptIds.TryGetValue(id, out var scriptId);
         var blur = settings.BlurEnabled && !_mode.ContainsKey(id); // pas de flou dans un écran simulé
         if (blur && !installed)

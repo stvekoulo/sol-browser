@@ -154,11 +154,7 @@ public sealed partial class PageHost
                     if (e.Response.Headers.GetHeader("Content-Type").Split(';')[0].Trim().Equals("application/pdf", StringComparison.OrdinalIgnoreCase)) _pdf.Add(tab.Id);
                     else _pdf.Remove(tab.Id);
                     core.Settings.IsZoomControlEnabled = IsPdf(tab.Id);
-                    if (IsPdf(tab.Id))
-                    {
-                        if (IsPrivate(tab.Id)) _ = PageZoom.TabAsync(core, 1);
-                        else if (PageZoom.KeepPlain(e.Request.Uri)) _ = PageZoom.RefreshAsync(core);
-                    }
+                    if (IsPdf(tab.Id) && !IsPrivate(tab.Id)) PageZoom.KeepPlain(e.Request.Uri); // une adresse privée n'est pas écrite sur le disque
                     RuntimeChanged?.Invoke();
                 }
             }

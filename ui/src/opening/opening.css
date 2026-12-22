@@ -1,0 +1,40 @@
+/* Ouverture de Sol : dégradé vivant, logo, phrase, flèche. */
+.opening-wash { position:absolute; inset:0 auto 0 0; width:var(--side); overflow:hidden; background:linear-gradient(125deg,#5f92ee,#4d47e8 46%,#2a1fd0); transition:width .7s cubic-bezier(.3,0,.1,1); -webkit-mask:var(--scallop); mask:var(--scallop); }
+.opening-wash canvas { display:block; width:100%; height:100%; }
+/* Derrière les textes des étapes, le dégradé s'assombrit pour qu'ils restent lisibles sur ses zones claires. */
+.opening-wash::after { content:""; position:absolute; inset:0; background:rgb(26 16 128 / .36); transition:opacity .7s; }
+.is-opening .opening-wash { width:100%; -webkit-mask:none; mask:none; }
+.is-opening .opening-wash::after { opacity:0; }
+
+.opening { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:clamp(18px,2.6vw,40px); padding-bottom:1.5vh; color:#fff; }
+.welcome .opening h1 { margin:0; padding-inline:24px; text-align:center; font-size:clamp(32px,5vw,92px); line-height:1.12; letter-spacing:-.035em; font-weight:750; }
+.opening-word { display:inline-block; white-space:nowrap; }
+.opening-word + .opening-word { margin-left:.24em; }
+.opening-letter { display:inline-block; animation:opening-letter 1.05s cubic-bezier(.22,.7,.25,1) backwards; }
+/* Le noir du logo devient blanc, ses facettes argentées un reflet dans le dégradé. Reparti, il reste posé, transparent, sur la flèche : la souris le traverse. */
+.opening-logo { position:absolute; top:50%; left:50%; width:clamp(88px,11.3vw,190px); margin:0; translate:-50% -50%; filter:invert(1); mix-blend-mode:screen; opacity:0; pointer-events:none; animation:opening-logo 2.05s .05s linear backwards; }
+.welcome .opening-go { width:clamp(54px,5.3vw,92px); height:clamp(34px,3.2vw,54px); min-width:0; padding:0; border-radius:8px; color:#4a45dc; background:rgb(255 255 255 / .84); box-shadow:none; animation:opening-go .6s 3.95s cubic-bezier(.22,.7,.25,1) backwards; }
+.welcome .opening-go:hover { background:#fff; }
+.held :is(.opening-logo,.opening-letter,.opening-go) { animation-play-state:paused; }
+.settled :is(.opening-letter,.opening-go,.opening-logo) { animation:none; }
+.opening.leaving { opacity:0; filter:blur(10px); translate:0 -26px; transition:opacity .24s ease-in,filter .24s ease-in,translate .24s ease-in; }
+
+@keyframes opening-letter { from { opacity:0; filter:blur(9px); translate:0 .78em; } 55% { opacity:.92; } }
+@keyframes opening-go { from { opacity:0; filter:blur(10px); translate:0 46px; } }
+/* Il monte en se précisant, respire une fois, puis file vers le haut. */
+@keyframes opening-logo {
+  0% { opacity:0; filter:invert(1) blur(11px); transform:translateY(58px) scale(.72); animation-timing-function:cubic-bezier(.2,.65,.25,1); }
+  36% { opacity:1; filter:invert(1) blur(0); transform:none; }
+  74% { opacity:1; } 82% { opacity:.72; }
+  90% { opacity:1; filter:invert(1) blur(0); transform:none; animation-timing-function:cubic-bezier(.5,0,.9,.5); }
+  100% { opacity:0; filter:invert(1) blur(10px); transform:translateY(-46px) scale(.9); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .opening-wash { transition:none; }
+  .opening-letter,.opening-logo,.welcome .opening-go { animation:none; }
+}
+
+/* Boutons de fenêtre de l'accueil : discrets sur le dégradé, en couleur au survol. */
+.welcome-window { position:absolute; inset:0 0 auto; height:40px; padding:14px 16px; z-index:2; }
+.welcome-window .lights { width:max-content; }
+.welcome-window .lights:not(:hover,:focus-within) .light { background:rgb(8 4 70 / .28); box-shadow:none; }

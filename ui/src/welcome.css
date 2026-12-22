@@ -2,12 +2,13 @@
 .welcome-body { overflow: hidden; background: #080808; }
 .welcome-body #root { height: calc(100vh / var(--ui-scale, 1)); }
 /* Une seule police sur tout l'accueil, quel que soit le choix fait à l'étape du style. */
-.welcome,.welcome-intro { --font:"Inter Variable","Segoe UI",sans-serif; --font-sans:var(--font); font-family:var(--font); }
-.welcome { --text:#171717; --text-dim:#727272; --accent:#171717; --bg-pill-solid:#fff; --bg-tab-hover:#efefed; --border-card:#dededb; --border-strong:#d5d5d2; --bg-popup:#f7f7f4; --bg-pill:#e9e9e6; display:grid; grid-template-columns:minmax(340px,46%) minmax(0,1fr); height:100%; background:#f7f7f4; color:#171717; }
-/* Bord festonné côté formulaire : des demi-cercles creusés tous les 18 px. */
-.welcome-identity { grid-area:1 / 1; position:relative; overflow:hidden; color:#151515; padding:34px 46px 30px 40px; display:flex; flex-direction:column; background:#e2dcfc; -webkit-mask:radial-gradient(circle 7px at 100% 50%,#0000 96%,#000) right / 100% 18px repeat-y; mask:radial-gradient(circle 7px at 100% 50%,#0000 96%,#000) right / 100% 18px repeat-y; }
+.welcome { --font:"Inter Variable","Segoe UI",sans-serif; --font-sans:var(--font); font-family:var(--font); }
+.welcome { --text:#171717; --text-dim:#727272; --accent:#171717; --bg-pill-solid:#fff; --bg-tab-hover:#efefed; --border-card:#dededb; --border-strong:#d5d5d2; --bg-popup:#f7f7f4; --bg-pill:#e9e9e6; --side:max(340px,46%); position:relative; display:grid; grid-template-columns:var(--side) minmax(0,1fr); height:100%; background:#f7f7f4; color:#171717; }
+/* Bord festonné côté formulaire : des demi-cercles creusés tous les 18 px. Le fond du panneau est le dégradé de l'ouverture. */
+.welcome { --scallop:radial-gradient(circle 7px at 100% 50%,#0000 96%,#000) right / 100% 18px repeat-y; }
+.welcome-identity { grid-area:1 / 1; position:relative; overflow:hidden; color:#fff; padding:48px 46px 30px 40px; display:flex; flex-direction:column; animation:welcome-rise .5s .12s cubic-bezier(.2,.8,.2,1) backwards; }
 .welcome-wordmark { display:flex; align-items:center; gap:9px; }
-.welcome-wordmark img { width:32px; height:32px; }
+.welcome-wordmark img { width:32px; height:32px; filter:invert(1); mix-blend-mode:screen; }
 .welcome-preview:not(.bright) .welcome-preview-page img { background:#e8e8eb; border-radius:9px; }
 .welcome-wordmark > span { font-size:28px; font-weight:550; letter-spacing:-.07em; }
 .welcome-preview { align-self:center; width:min(100%,420px); border-radius:14px; overflow:hidden; background:#151515; color:#f4f4f4; box-shadow:0 18px 40px -18px rgba(40,30,80,.35),0 0 0 1px rgba(20,20,40,.08); transition:background .4s,color .4s; animation:welcome-float 6s ease-in-out infinite; }
@@ -26,7 +27,7 @@
 /* Phrase de l'étape au-dessus de la fenêtre miniature : elle change avec l'étape, l'aperçu aussi. */
 .welcome-scene { margin:auto 0; display:flex; flex-direction:column; gap:10px; animation:welcome-rise .5s cubic-bezier(.2,.8,.2,1); }
 .welcome-scene h2 { margin:0; font-size:clamp(28px,3vw,40px); line-height:1.08; letter-spacing:-.045em; font-weight:650; text-wrap:balance; }
-.welcome-scene p { margin:0 0 22px; max-width:380px; font-size:13.5px; line-height:1.5; color:rgba(21,21,21,.66); }
+.welcome-scene p { margin:0 0 22px; max-width:380px; font-size:13.5px; line-height:1.5; color:rgb(255 255 255 / .86); }
 .welcome-preview-list { list-style:none; margin:0; padding:18px 22px 22px; display:flex; flex-direction:column; gap:10px; font-size:13px; }
 .welcome-preview-list li { display:flex; align-items:center; gap:10px; }
 .welcome-preview-list b { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:10px; background:#a594f2; color:#fff; }
@@ -36,11 +37,11 @@
 .welcome-preview-search { width:78%; padding:12px 16px; border-radius:12px; background:rgba(127,127,127,.16); font-size:13px; text-align:left; opacity:.85; }
 .welcome-preview-pip { align-self:flex-end; margin-top:14px; width:96px; height:56px; border-radius:8px; background:#a594f2; display:grid; place-items:center; box-shadow:0 8px 18px rgba(0,0,0,.3); }
 .welcome-preview-pip i { width:0; height:0; border-left:12px solid #fff; border-top:8px solid transparent; border-bottom:8px solid transparent; }
-.welcome-progress > span { font-size:12px; color:rgba(21,21,21,.66); font-variant-numeric:tabular-nums; }
+.welcome-progress > span { font-size:12px; color:rgb(255 255 255 / .86); font-variant-numeric:tabular-nums; }
 .welcome-progress strong { display:block; font-size:22px; line-height:1.1; letter-spacing:-.03em; font-weight:600; margin:6px 0 14px; }
 .welcome-progress ol { display:flex; gap:6px; padding:0; margin:0; list-style:none; }
-.welcome-progress li { flex:1; height:3px; border-radius:2px; background:rgba(21,21,21,.14); transition:background .5s; }
-.welcome-progress li.on { background:#151515; }
+.welcome-progress li { flex:1; height:3px; border-radius:2px; background:rgb(255 255 255 / .28); transition:background .5s; }
+.welcome-progress li.on { background:#fff; }
 /* Dernière étape : la carte de membre, à la manière de la carte Arc. */
 .welcome-pass { margin:auto 0; align-self:center; width:min(78%,290px); padding:14px 14px 12px; border-radius:16px; background:#fffcef; color:#8a5a00; box-shadow:0 22px 50px -20px rgba(120,80,0,.45),0 0 0 1px rgba(120,80,0,.12); display:flex; flex-direction:column; animation:welcome-float 6s ease-in-out infinite, welcome-rise .6s cubic-bezier(.2,.8,.2,1); }
 .welcome-pass-art { display:flex; flex-direction:column; gap:10px; }
@@ -54,8 +55,8 @@
 @keyframes welcome-float { 50% { transform:translateY(-6px); } }
 @keyframes welcome-rise { from { opacity:0; transform:translateY(10px); } }
 @keyframes welcome-mark { from { opacity:0; transform:scale(.6); } }
-@media(prefers-reduced-motion:reduce) { .welcome-preview,.welcome-scene,.welcome-preview-marks i,.welcome-pass { animation:none; } }
-.welcome-card { grid-area:1 / 2; min-width:0; min-height:0; padding:42px clamp(28px,5.5vw,88px) 34px; display:flex; flex-direction:column; }
+@media(prefers-reduced-motion:reduce) { .welcome-identity,.welcome-preview,.welcome-scene,.welcome-preview-marks i,.welcome-pass { animation:none; } }
+.welcome-card { grid-area:1 / 2; animation:welcome-rise .5s .18s cubic-bezier(.2,.8,.2,1) backwards; min-width:0; min-height:0; padding:42px clamp(28px,5.5vw,88px) 34px; display:flex; flex-direction:column; }
 .welcome-step-count { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#6b6b6b; margin-bottom:34px; }
 .welcome-step-count span { font-variant-numeric:tabular-nums; }
 .welcome-step { display:flex; flex-direction:column; gap:18px; min-height:0; overflow-y:auto; scrollbar-width:thin; overflow-wrap:anywhere; margin-block:auto; padding:4px 2px; }
@@ -98,10 +99,10 @@
 .welcome-dots span { width:4px; height:4px; background:#ccc; border-radius:50%; }
 .welcome-dots .on { background:#171717; }
 @keyframes welcome-in { from { opacity:0; transform:translateY(8px); } }
-@media(max-width:800px) { .welcome { grid-template-columns:34% minmax(0,1fr); } .welcome-identity { padding:30px 22px; } .welcome-preview-page { padding:28px 12px 32px; } .welcome-preview-page strong { font-size:19px; } .welcome-card { padding:32px 24px; } }
-@media(max-width:550px) { .welcome { grid-template-columns:minmax(0,1fr); } .welcome-identity { display:none; } .welcome-card { grid-area:1 / 1; padding:26px 22px; } .welcome-step-count { margin-bottom:24px; } .welcome-step { gap:15px; } .welcome h1 { font-size:36px; } .welcome-foot { padding-top:20px; } }
-@media(max-height:650px) { .welcome-identity { padding-top:24px; } .welcome-preview-page { padding:24px 16px 28px; } .welcome-card { padding-block:24px; } .welcome-step-count { margin-bottom:20px; } .welcome-step { gap:12px; } .welcome-foot { padding-top:18px; margin-top:16px; } }
-@media(prefers-reduced-motion:reduce) { .welcome-step > * { animation:none; } .welcome .pill-action:active { transform:none; } }
+@media(max-width:800px) { .welcome { --side:34%; } .welcome-identity { padding:48px 22px 30px; } .welcome-preview-page { padding:28px 12px 32px; } .welcome-preview-page strong { font-size:19px; } .welcome-card { padding:32px 24px; } }
+@media(max-width:550px) { .welcome { grid-template-columns:minmax(0,1fr); } .welcome-identity,.welcome:not(.is-opening) .opening-wash { display:none; } .welcome-card { grid-area:1 / 1; padding:26px 22px; } .welcome-step-count { margin-bottom:24px; } .welcome-step { gap:15px; } .welcome h1 { font-size:36px; } .welcome-foot { padding-top:20px; } }
+@media(max-height:650px) { .welcome-identity { padding-top:44px; } .welcome-preview-page { padding:24px 16px 28px; } .welcome-card { padding-block:24px; } .welcome-step-count { margin-bottom:20px; } .welcome-step { gap:12px; } .welcome-foot { padding-top:18px; margin-top:16px; } }
+@media(prefers-reduced-motion:reduce) { .welcome-card,.welcome-step > * { animation:none; } .welcome .pill-action:active { transform:none; } }
 /* Composants beUI : adaptations de surface, sans modifier leurs comportements. */
 .welcome { --border:rgb(24 20 50 / 14%); --border-strong:rgb(24 20 50 / 26%); --text:#171717; --text-dim:#6b6b6b; --accent:#333; }
 .welcome .sol-field { background:rgb(255 255 255 / 82%); }
@@ -141,19 +142,10 @@
 .welcome-cloud { display:flex; flex-direction:column; gap:14px; }
 .welcome-cloud-submit { align-self:flex-start; }
 
-/* Écran d'ouverture : noir, le logo, une phrase, une flèche. */
-.welcome-intro { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; color:#fff; text-align:center; background:radial-gradient(50% 45% at 50% 40%,rgba(255,255,255,.07),transparent 70%),#050505; }
-.welcome-intro img { width:104px; height:104px; border-radius:24px; animation:welcome-rise .7s cubic-bezier(.2,.8,.2,1); }
-.welcome-intro h1 { margin:0; font-size:clamp(40px,6vw,76px); line-height:1.02; letter-spacing:-.05em; font-weight:650; white-space:pre-line; animation:welcome-rise .8s .1s cubic-bezier(.2,.8,.2,1) backwards; }
-.welcome-intro .welcome-intro-go { min-width:46px; height:34px; border-radius:999px; color:#fff; background:rgba(255,255,255,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); animation:welcome-rise .8s .25s cubic-bezier(.2,.8,.2,1) backwards; }
-.welcome-intro .welcome-intro-go:hover { background:rgba(255,255,255,.2); }
-@media(prefers-reduced-motion:reduce) { .welcome-intro,.welcome-intro img,.welcome-intro h1,.welcome-intro .welcome-intro-go { animation:none; } }
-
 /* Verre de l'accueil : un fond éclairé par deux halos lavande, et les mêmes cartes que le reste de Sol. */
 .welcome {
   background:radial-gradient(ellipse 60% 46% at 100% 0,#e6dffd,transparent),radial-gradient(ellipse 50% 42% at 46% 100%,#efe8fb,transparent),#f7f7f4;
 }
-.welcome-identity { background:radial-gradient(ellipse 80% 50% at 0 0,#f1edff,transparent),radial-gradient(ellipse 70% 50% at 100% 100%,#d3c9fa,transparent),#e2dcfc; }
 .welcome :is(.welcome-row,.welcome-toggle,.welcome-font-card,.pill-action:not(.primary)) { border-color:transparent; background:var(--glass-face); box-shadow:var(--glass-edge); }
 .welcome :is(.welcome-font-card,.pill-action:not(.primary)):hover { background:var(--glass-face-hover); }
 .welcome .welcome-font-card:has([aria-checked=true]) { background:#fff; box-shadow:inset 0 0 0 1.5px #222; }

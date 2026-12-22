@@ -75,6 +75,7 @@ public sealed partial class PageHost
             if (!Retained(preview)) return;
             var core = preview.View.CoreWebView2;
             await Harden(core, withFan: false);
+            if (PageZoom.BirthScript(container.XamlRoot?.RasterizationScale ?? 1) is { } birth) await core.AddScriptToExecuteOnDocumentCreatedAsync(birth);
             if (!Retained(preview)) return;
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.Settings.IsStatusBarEnabled = true;

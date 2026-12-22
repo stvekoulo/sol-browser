@@ -14,6 +14,9 @@ internal static class Win32Interop
     public struct WinRect { public int Left, Top, Right, Bottom; }
 
     [StructLayout(LayoutKind.Sequential)]
+    public struct WinMessage { public nint Window; public uint Id; public nint WParam, LParam; public uint Time; public WinPoint Point; }
+
+    [StructLayout(LayoutKind.Sequential)]
     public struct BitmapInfoHeader
     {
         public uint Size;
@@ -78,6 +81,11 @@ internal static class Win32Interop
     [DllImport("comctl32.dll")] public static extern nint DefSubclassProc(nint hwnd, uint msg, nint wParam, nint lParam);
 
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out WinRect value, int size);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(nint hwnd);
+    [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(nint hwnd, uint key, byte alpha, uint flags);
+    [DllImport("user32.dll", EntryPoint = "PeekMessageW")] public static extern bool PeekMessage(out WinMessage message, nint hwnd, uint first, uint last, uint remove);
+    [DllImport("user32.dll", EntryPoint = "DispatchMessageW")] public static extern nint DispatchMessage(ref WinMessage message);
 
     [DllImport("gdi32.dll")] public static extern nint CreateCompatibleDC(nint dc);
     [DllImport("gdi32.dll")] public static extern nint CreateDIBSection(nint dc, ref BitmapInfoHeader info, uint usage, out nint bits, nint section, uint offset);

@@ -22,18 +22,31 @@ try {
   const ui=await host.launch(820,1320);
   const command=c=>ui.evaluate(`chrome.webview.postMessage(${JSON.stringify(JSON.stringify(c))})`);
   const welcome=await host.connect('#welcome');
+  // Vraie souris : contrairement à « element.click() », elle échoue si autre chose recouvre le bouton.
+  const press=async element=>{
+    const {x,y,over}=await welcome.evaluate(`(()=>{const e=${element};e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,top=document.elementFromPoint(x,y);
+      return {x,y,over:e.contains(top)?null:top?.outerHTML.slice(0,80)??'rien'}})()`);
+    assert.equal(over,null,`${element} is covered by ${over}`);
+    for(const type of ['mouseMoved','mousePressed','mouseReleased'])await welcome.call('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',clickCount:type==='mouseMoved'?0:1});
+  };
   // Écran d'ouverture d'abord : une seule flèche mène aux étapes.
-  await host.wait(()=>welcome.evaluate('!!document.querySelector(".welcome-intro-go")'),'opening screen');
+  // La scène posée sur le bureau s'ouvre, puis logo, phrase et flèche jouent dans la fenêtre.
+  await host.wait(()=>welcome.evaluate('!!document.querySelector(".opening:not(.held)")'),'opening scene played');
+  await host.wait(()=>welcome.evaluate('document.getAnimations().every(a=>a.playState==="finished")'),'opening settled');
+  const journal=await readFile(resolve(host.profile,'debug.log'),'utf8');
+  assert.match(journal,/opening\.open shown=True drawn=True/);
+  assert.doesNotMatch(journal,/opening\.failed/);
   await host.wait(()=>welcome.evaluate('[...document.images].every(i=>i.complete&&i.naturalWidth>0)'),'opening logo loaded');
   await writeFile(resolve(output,'00-ouverture.png'),Buffer.from((await welcome.call('Page.captureScreenshot',{format:'png'})).data,'base64'));
-  await welcome.evaluate('document.querySelector(".welcome-intro-go").click()');
+  assert.equal(await welcome.evaluate('document.activeElement.className.includes("opening-go")'),true,'Enter starts setup too');
+  await press('document.querySelector(".opening-go")');
   await host.wait(()=>welcome.evaluate('!!document.querySelector(".welcome-next")'),'native first setup');
   await host.wait(()=>welcome.evaluate('[...document.images].every(i=>i.complete&&i.naturalWidth>0)'),'new logo loaded');
-  assert.equal(await welcome.evaluate('document.querySelectorAll(".preview-shot,canvas").length'),0);
+  assert.equal(await welcome.evaluate('document.querySelectorAll(".preview-shot").length'),0);
   await save(welcome,'01-configuration.png');
   await welcome.evaluate('document.querySelector("input").focus()');
   await welcome.call('Input.insertText',{text:'Camille'});
-  const next=()=>welcome.evaluate('document.querySelector(".welcome-next").click()');
+  const next=()=>press('document.querySelector(".welcome-next")');
   await next();
   await host.wait(async()=>(await saved()).ProfileName==='Camille','name persisted');
   await host.wait(()=>welcome.evaluate('!!document.querySelector(".welcome-cloud")'),'account step');
@@ -42,11 +55,11 @@ try {
   await save(welcome,'02-import.png');
   await next();
   await host.wait(()=>welcome.evaluate('!!document.querySelector("[aria-label=Thème]")'),'appearance');
-  await welcome.evaluate(`document.querySelector('[role=radio][aria-label=Sombre]').click()`);
+  await press('document.querySelector("[role=radio][aria-label=Sombre]")');
   await host.wait(async()=>(await saved()).Theme==='dark','theme persisted');
   assert.equal(await welcome.evaluate('getComputedStyle(document.querySelector(".welcome")).backgroundColor'),'rgb(247, 247, 244)');
   await save(welcome,'03-apparence.png');
-  await welcome.evaluate('document.querySelector(".welcome-font-more").click()');
+  await press('document.querySelector(".welcome-font-more")');
   assert.equal(await welcome.evaluate('document.querySelectorAll(".welcome-font-options [role=radio]").length'),14);
   await welcome.evaluate('[...document.querySelectorAll(".welcome-font-options [role=radio]")].at(-1).click()');
   await host.wait(async()=>(await saved()).Font==='lora','font choice persisted');
@@ -60,7 +73,7 @@ try {
   await welcome.call('Emulation.clearDeviceMetricsOverride');
   await next();
   await host.wait(()=>welcome.evaluate('!!document.querySelector(".welcome-toggle")'),'settings');
-  await welcome.evaluate('document.querySelector(".welcome-toggle [role=switch]").click()');
+  await press('document.querySelector(".welcome-toggle [role=switch]")');
   await host.wait(async()=>(await saved()).AutoPip===false,'player preference persisted');
   await save(welcome,'04-reglages.png');
   await next();

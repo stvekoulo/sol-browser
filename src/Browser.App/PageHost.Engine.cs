@@ -19,6 +19,7 @@ public sealed partial class PageHost
         {
             var options = environment.CreateCoreWebView2ControllerOptions();
             options.ProfileName = profileName;
+            if (!_profileReady.ContainsKey(profileName)) await Task.Run(() => PageZoom.SeedProfile(profileName));
             await view.EnsureCoreWebView2Async(environment, options);
         }
         TaskbarSingleWindow.Shared?.WatchProcess(view.CoreWebView2.BrowserProcessId);

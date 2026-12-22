@@ -38,7 +38,7 @@ const shell={tabs:[tab('1','Épinglé',{pinned:true}),tab('2','Documentation'),t
 const clickText=text=>`[...document.querySelectorAll('button,[role=radio],[role=button],summary')].find(b=>b.textContent.trim().includes(${JSON.stringify(text)})||(b.getAttribute('aria-label')??'').includes(${JSON.stringify(text)}))?.click()`;
 const popup=(name,width,data,act)=>({name,page:'#popup',width:Math.round(width*.92),fit:'.sol-popup-card',data:[{fresh:true},data],act});
 const page=(name,hash,width,height,data,act,more={})=>({name,page:hash,width,height,data,act,...more});
-const next=`(document.querySelector('.welcome-intro-go')||document.querySelector('.welcome-next'))?.click()`;
+const next=`(document.querySelector('.opening-go')||document.querySelector('.welcome-next'))?.click()`;
 
 export const views=[
   popup('palette',500,{popup:'palette',listHeight:340,items:[['Nouvel onglet','Ctrl+T'],['Rouvrir l’onglet fermé','Ctrl+Maj+T'],['Historique','Ctrl+H'],['Ouvrir les notes','Ctrl+Maj+M']].map(([title,shortcut],i)=>({id:`${i}`,title,hint:'',shortcut,group:i<3?'Actions':'Notes',keywords:''}))}),
